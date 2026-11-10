@@ -1,0 +1,43 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+*.env
+
+# Credentials and private keys
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+key.properties
+service-account*.json
+credentials*.json
+secrets/
+
+# Go
+back/.env
+back/vendor/
+
+# Flutter / Dart
+front/.dart_tool/
+front/.flutter-plugins
+front/.flutter-plugins-dependencies
+front/.packages
+front/build/
+front/.metadata
+
+# Android local configuration
+front/android/local.properties
+front/android/key.properties
+front/android/app/*.jks
+front/android/app/*.keystore
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db

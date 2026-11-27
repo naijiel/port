@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../models/user.dart';
 import '../widgets/menu_card.dart';
-import 'daftar_bahan_page.dart'; // <--- Tambahkan import ini
+import 'daftar_bahan_page.dart';
+import 'riwayat_page.dart';
+import 'statistik_page.dart';
 
 class HomePage extends StatelessWidget {
   final User user;
@@ -77,7 +79,7 @@ class HomePage extends StatelessWidget {
                 child: SingleChildScrollView(
                   child: Column(
                     children: [
-                      // Card Daftar Bahan -> Navigasi ke DaftarBahanPage
+                      // Card Daftar Bahan
                       SizedBox(
                         height: 120,
                         width: double.infinity,
@@ -104,8 +106,15 @@ class HomePage extends StatelessWidget {
                               child: MenuCard(
                                 title: 'Riwayat',
                                 color: pastelRiwayat,
-                                onTap: () =>
-                                    _showPageSnackbar(context, 'Riwayat'),
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) =>
+                                          RiwayatPage(user: user),
+                                    ),
+                                  );
+                                },
                               ),
                             ),
                           ),
@@ -130,10 +139,14 @@ class HomePage extends StatelessWidget {
                         child: MenuCard(
                           title: 'Statistik penyimpanan',
                           color: pastelStatistik,
-                          onTap: () => _showPageSnackbar(
-                            context,
-                            'Statistik Penyimpanan',
-                          ),
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => StatistikPage(user: user),
+                              ),
+                            );
+                          },
                         ),
                       ),
                     ],

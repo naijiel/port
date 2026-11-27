@@ -34,10 +34,6 @@ class _RegisterPageState extends State<RegisterPage> {
     super.dispose();
   }
 
-  // ============================================================
-  // REGISTER EMAIL & PASSWORD
-  // ============================================================
-
   Future<void> _handleRegister() async {
     setState(() {
       _errorMessage = null;
@@ -89,12 +85,7 @@ class _RegisterPageState extends State<RegisterPage> {
     }
   }
 
-  // ============================================================
-  // GOOGLE REGISTER / LOGIN
-  // ============================================================
-
   Future<void> _handleGoogleRegister() async {
-    // Jangan menjalankan Google ketika register biasa sedang berjalan.
     if (_isLoading) {
       return;
     }
@@ -105,22 +96,6 @@ class _RegisterPageState extends State<RegisterPage> {
     });
 
     try {
-      /*
-       * Google menggunakan flow yang sama dengan LoginPage.
-       *
-       * AuthService.loginWithGoogle() bertugas:
-       *
-       * 1. User memilih akun Google.
-       * 2. Mendapatkan credential/token Google.
-       * 3. Mengirim token tersebut ke backend Go.
-       * 4. Backend memverifikasi token Google.
-       * 5. Jika user belum ada di database -> buat user.
-       * 6. Jika user sudah ada -> login.
-       * 7. Backend mengembalikan token aplikasi.
-       *
-       * Jadi tidak perlu membuat fungsi Google Register
-       * yang berbeda dari Google Login.
-       */
       await _authService.loginWithGoogle();
 
       if (!mounted) return;
@@ -131,14 +106,6 @@ class _RegisterPageState extends State<RegisterPage> {
           backgroundColor: Colors.green,
         ),
       );
-
-      /*
-       * Untuk sementara tidak melakukan Navigator di sini.
-       *
-       * Setelah Homepage / auth routing sudah diberikan,
-       * hasil Google authentication akan diarahkan ke Homepage
-       * hanya jika AuthService berhasil mendapatkan token dari backend.
-       */
     } catch (e) {
       if (!mounted) return;
 
@@ -154,10 +121,6 @@ class _RegisterPageState extends State<RegisterPage> {
     }
   }
 
-  // ============================================================
-  // ERROR HANDLER
-  // ============================================================
-
   String _cleanErrorMessage(Object error) {
     final message = error.toString();
 
@@ -167,10 +130,6 @@ class _RegisterPageState extends State<RegisterPage> {
 
     return message;
   }
-
-  // ============================================================
-  // BUILD
-  // ============================================================
 
   @override
   Widget build(BuildContext context) {
@@ -188,10 +147,6 @@ class _RegisterPageState extends State<RegisterPage> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // ==================================================
-                  // APP TITLE
-                  // ==================================================
-
                   const Text(
                     'Sisaln',
                     textAlign: TextAlign.center,
@@ -204,9 +159,6 @@ class _RegisterPageState extends State<RegisterPage> {
 
                   const SizedBox(height: 24),
 
-                  // ==================================================
-                  // HEADER
-                  // ==================================================
                   const Text(
                     'Buat Akun mu',
                     textAlign: TextAlign.center,
@@ -223,9 +175,6 @@ class _RegisterPageState extends State<RegisterPage> {
 
                   const SizedBox(height: 32),
 
-                  // ==================================================
-                  // ERROR MESSAGE
-                  // ==================================================
                   if (_errorMessage != null) ...[
                     Container(
                       padding: const EdgeInsets.all(12),
@@ -246,9 +195,6 @@ class _RegisterPageState extends State<RegisterPage> {
                     const SizedBox(height: 16),
                   ],
 
-                  // ==================================================
-                  // USERNAME
-                  // ==================================================
                   CustomTextField(
                     controller: _usernameController,
                     hintText: 'username',
@@ -267,9 +213,6 @@ class _RegisterPageState extends State<RegisterPage> {
 
                   const SizedBox(height: 12),
 
-                  // ==================================================
-                  // EMAIL
-                  // ==================================================
                   CustomTextField(
                     controller: _emailController,
                     hintText: 'example@mail.com',
@@ -290,9 +233,6 @@ class _RegisterPageState extends State<RegisterPage> {
 
                   const SizedBox(height: 12),
 
-                  // ==================================================
-                  // PASSWORD
-                  // ==================================================
                   CustomTextField(
                     controller: _passwordController,
                     hintText: 'password',
@@ -327,9 +267,6 @@ class _RegisterPageState extends State<RegisterPage> {
 
                   const SizedBox(height: 24),
 
-                  // ==================================================
-                  // REGISTER BUTTON
-                  // ==================================================
                   SizedBox(
                     height: 48,
                     child: ElevatedButton(
@@ -368,9 +305,6 @@ class _RegisterPageState extends State<RegisterPage> {
 
                   const SizedBox(height: 12),
 
-                  // ==================================================
-                  // LOGIN LINK
-                  // ==================================================
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -401,9 +335,6 @@ class _RegisterPageState extends State<RegisterPage> {
 
                   const SizedBox(height: 28),
 
-                  // ==================================================
-                  // OR DIVIDER
-                  // ==================================================
                   Row(
                     children: [
                       Expanded(child: Divider(color: Colors.grey.shade300)),
@@ -423,9 +354,6 @@ class _RegisterPageState extends State<RegisterPage> {
 
                   const SizedBox(height: 28),
 
-                  // ==================================================
-                  // GOOGLE BUTTON
-                  // ==================================================
                   GoogleButton(
                     onPressed: isAnyLoading ? null : _handleGoogleRegister,
                     isLoading: _isGoogleLoading,

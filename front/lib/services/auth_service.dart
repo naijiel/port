@@ -14,17 +14,10 @@ class AuthResponse {
 }
 
 class AuthService {
-  final String baseUrl = 'http://192.168.1.35:8080/v1/auth';
+  final String baseUrl = 'http://192.168.1.43:8080/v1/auth';
 
-  // Web OAuth Client ID.
-  // Digunakan sebagai serverClientId agar ID token
-  // yang diterima backend memiliki audience yang benar.
   static const String googleServerClientId =
       '1042097971776-k5i95an41dcpstk7rbteinmok3e1b5tp.apps.googleusercontent.com';
-
-  // ============================================================
-  // REGISTER
-  // ============================================================
 
   static Future<AuthResponse> registerStatic(
     String username,
@@ -82,10 +75,6 @@ class AuthService {
     }
   }
 
-  // ============================================================
-  // LOGIN
-  // ============================================================
-
   static Future<AuthResponse> loginStatic(String email, String password) async {
     return AuthService().login(email, password);
   }
@@ -130,37 +119,17 @@ class AuthService {
     }
   }
 
-  // ============================================================
-  // GOOGLE LOGIN / GOOGLE REGISTER
-  // ============================================================
-
   static Future<AuthResponse> loginWithGoogleStatic() async {
     return AuthService().loginWithGoogle();
   }
 
   Future<AuthResponse> loginWithGoogle() async {
     try {
-      // ----------------------------------------------------------
-      // 1. Ambil instance Google Sign-In
-      // ----------------------------------------------------------
-
       final GoogleSignIn googleSignIn = GoogleSignIn.instance;
-
-      // ----------------------------------------------------------
-      // 2. Initialize Google Sign-In
-      // ----------------------------------------------------------
 
       await googleSignIn.initialize(serverClientId: googleServerClientId);
 
-      // ----------------------------------------------------------
-      // 3. Tampilkan proses login Google
-      // ----------------------------------------------------------
-
       final GoogleSignInAccount googleUser = await googleSignIn.authenticate();
-
-      // ----------------------------------------------------------
-      // 4. Ambil ID Token
-      // ----------------------------------------------------------
 
       final GoogleSignInAuthentication authentication =
           googleUser.authentication;
@@ -179,10 +148,6 @@ class AuthService {
       print('Google ID: ${googleUser.id}');
       print('ID token berhasil didapat');
 
-      // ----------------------------------------------------------
-      // 5. Kirim ID Token ke backend Go
-      // ----------------------------------------------------------
-
       final response = await http.post(
         Uri.parse('$baseUrl/google'),
         headers: {'Content-Type': 'application/json'},
@@ -194,10 +159,6 @@ class AuthService {
       print('Body: ${response.body}');
 
       final data = jsonDecode(response.body);
-
-      // ----------------------------------------------------------
-      // 6. Backend berhasil login / register Google
-      // ----------------------------------------------------------
 
       if (response.statusCode == 200) {
         User? user;
@@ -212,10 +173,6 @@ class AuthService {
           user: user,
         );
       }
-
-      // ----------------------------------------------------------
-      // 7. Backend menolak Google login
-      // ----------------------------------------------------------
 
       return AuthResponse(
         success: false,

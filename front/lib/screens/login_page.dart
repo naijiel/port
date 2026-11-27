@@ -34,10 +34,6 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  // ============================================================
-  // LOGIN EMAIL & PASSWORD
-  // ============================================================
-
   Future<void> _handleLogin() async {
     setState(() {
       _errorMessage = null;
@@ -83,10 +79,6 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  // ============================================================
-  // GOOGLE LOGIN
-  // ============================================================
-
   Future<void> _handleGoogleLogin() async {
     setState(() {
       _errorMessage = null;
@@ -128,10 +120,6 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  // ============================================================
-  // ERROR HANDLER
-  // ============================================================
-
   String _cleanErrorMessage(Object error) {
     final message = error.toString();
 
@@ -141,10 +129,6 @@ class _LoginPageState extends State<LoginPage> {
 
     return message;
   }
-
-  // ============================================================
-  // BUILD
-  // ============================================================
 
   @override
   Widget build(BuildContext context) {
@@ -162,10 +146,6 @@ class _LoginPageState extends State<LoginPage> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // ==================================================
-                  // APP TITLE
-                  // ==================================================
-
                   const Text(
                     'Sisaln',
                     textAlign: TextAlign.center,
@@ -175,31 +155,19 @@ class _LoginPageState extends State<LoginPage> {
                       color: Colors.black,
                     ),
                   ),
-
                   const SizedBox(height: 24),
-
-                  // ==================================================
-                  // HEADER
-                  // ==================================================
                   const Text(
                     'Login ke Akun mu',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                   ),
-
                   const SizedBox(height: 4),
-
                   Text(
                     'Masukkan email dan password untuk masuk',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 13, color: Colors.grey.shade600),
                   ),
-
                   const SizedBox(height: 32),
-
-                  // ==================================================
-                  // ERROR MESSAGE
-                  // ==================================================
                   if (_errorMessage != null) ...[
                     Container(
                       padding: const EdgeInsets.all(12),
@@ -217,13 +185,8 @@ class _LoginPageState extends State<LoginPage> {
                         ),
                       ),
                     ),
-
                     const SizedBox(height: 16),
                   ],
-
-                  // ==================================================
-                  // EMAIL INPUT
-                  // ==================================================
                   CustomTextField(
                     controller: _emailController,
                     hintText: 'example@mail.com',
@@ -241,12 +204,7 @@ class _LoginPageState extends State<LoginPage> {
                       return null;
                     },
                   ),
-
                   const SizedBox(height: 12),
-
-                  // ==================================================
-                  // PASSWORD INPUT
-                  // ==================================================
                   CustomTextField(
                     controller: _passwordController,
                     hintText: 'password',
@@ -278,20 +236,10 @@ class _LoginPageState extends State<LoginPage> {
                             },
                     ),
                   ),
-
-                  // ==================================================
-                  // FORGOT PASSWORD
-                  // ==================================================
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton(
-                      onPressed: isAnyLoading
-                          ? null
-                          : () {
-                              // TODO:
-                              // Sambungkan ke Forgot Password
-                              // setelah page tersedia.
-                            },
+                      onPressed: isAnyLoading ? null : () {},
                       style: TextButton.styleFrom(
                         padding: EdgeInsets.zero,
                         minimumSize: Size.zero,
@@ -303,12 +251,7 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     ),
                   ),
-
                   const SizedBox(height: 20),
-
-                  // ==================================================
-                  // LOGIN BUTTON
-                  // ==================================================
                   SizedBox(
                     height: 48,
                     child: ElevatedButton(
@@ -344,12 +287,7 @@ class _LoginPageState extends State<LoginPage> {
                             ),
                     ),
                   ),
-
                   const SizedBox(height: 12),
-
-                  // ==================================================
-                  // REGISTER
-                  // ==================================================
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
@@ -382,12 +320,7 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     ],
                   ),
-
                   const SizedBox(height: 28),
-
-                  // ==================================================
-                  // DIVIDER
-                  // ==================================================
                   Row(
                     children: [
                       Expanded(child: Divider(color: Colors.grey.shade300)),
@@ -404,12 +337,7 @@ class _LoginPageState extends State<LoginPage> {
                       Expanded(child: Divider(color: Colors.grey.shade300)),
                     ],
                   ),
-
                   const SizedBox(height: 28),
-
-                  // ==================================================
-                  // GOOGLE LOGIN
-                  // ==================================================
                   GoogleButton(
                     onPressed: isAnyLoading ? null : _handleGoogleLogin,
                     isLoading: _isGoogleLoading,

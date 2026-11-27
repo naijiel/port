@@ -18,7 +18,7 @@ func CORSMiddleware() gin.HandlerFunc {
 		)
 		c.Writer.Header().Set(
 			"Access-Control-Allow-Methods",
-			"POST, OPTIONS, GET, PUT, DELETE",
+			"POST, OPTIONS, GET, PUT, PATCH, DELETE",
 		)
 
 		if c.Request.Method == "OPTIONS" {
@@ -31,18 +31,14 @@ func CORSMiddleware() gin.HandlerFunc {
 }
 
 func main() {
-	// 1. Inisialisasi koneksi DB MySQL
 	db := config.InitDB()
 
-	// 2. Setup router Gin & CORS
 	r := gin.Default()
 	r.Use(CORSMiddleware())
 
-	// 3. Inject dependency (DB -> Service -> Controller)
 	authService := services.NewAuthService(db)
 	authController := controllers.NewAuthController(authService)
 
-	// 4. Routing Endpoint Auth
 	api := r.Group("/v1/auth")
 	{
 		api.POST("/register", authController.Register)
@@ -50,7 +46,17 @@ func main() {
 		api.POST("/google", authController.LoginWithGoogle)
 	}
 
-	// 5. Jalankan server di port 8080
+	stokController := controllers.NewStokController(db)
+	v1Stok := r.Group("/v1/stok")
+	{
+		v1Stok.POST("", stokController.CreateStok)
+		v1Stok.GET("", stokController.GetStokByUser)
+		v1Stok.GET("/statistik", stokController.GetStatistikStok)
+		v1Stok.GET("/riwayat", stokController.GetRiwayatStok)
+		v1Stok.PUT("/:id", stokController.UpdateStok)
+		v1Stok.PATCH("/:id/hapus", stokController.HapusStok)
+	}
+
 	r.Run("0.0.0.0:8080")
 }
 

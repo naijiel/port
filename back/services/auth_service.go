@@ -1,4 +1,3 @@
-// package services
 package services
 
 import (
@@ -31,10 +30,6 @@ func NewAuthService(db *gorm.DB) AuthService {
 		db: db,
 	}
 }
-
-// ============================================================
-// REGISTER
-// ============================================================
 
 func (s *authService) Register(input models.RegisterInput) (models.User, error) {
 	input.Username = strings.TrimSpace(input.Username)
@@ -96,15 +91,10 @@ func (s *authService) Register(input models.RegisterInput) (models.User, error) 
 		return models.User{}, errors.New("gagal menyimpan user ke database")
 	}
 
-	// Jangan pernah mengirim password ke response.
 	user.Password = ""
 
 	return user, nil
 }
-
-// ============================================================
-// LOGIN
-// ============================================================
 
 func (s *authService) Login(input models.LoginInput) (models.User, error) {
 	input.Email = strings.TrimSpace(input.Email)
@@ -135,15 +125,10 @@ func (s *authService) Login(input models.LoginInput) (models.User, error) {
 		return models.User{}, errors.New("email atau password salah")
 	}
 
-	// Jangan pernah mengirim password ke response.
 	user.Password = ""
 
 	return user, nil
 }
-
-// ============================================================
-// GOOGLE LOGIN / REGISTER
-// ============================================================
 
 func (s *authService) LoginWithGoogle(
 	input models.GoogleLoginInput,
@@ -154,10 +139,6 @@ func (s *authService) LoginWithGoogle(
 	if input.IDToken == "" {
 		return models.User{}, errors.New("Google ID token wajib diisi")
 	}
-
-	// ----------------------------------------------------------
-	// 1. Verifikasi ID Token ke Google
-	// ----------------------------------------------------------
 
 	const googleClientID =
 		"1042097971776-k5i95an41dcpstk7rbteinmok3e1b5tp.apps.googleusercontent.com"
@@ -172,10 +153,6 @@ func (s *authService) LoginWithGoogle(
 		return models.User{}, errors.New("Google ID token tidak valid")
 	}
 
-	// ----------------------------------------------------------
-	// 2. Ambil informasi dari token Google
-	// ----------------------------------------------------------
-
 	googleID := payload.Subject
 
 	email, ok := payload.Claims["email"].(string)
@@ -185,14 +162,11 @@ func (s *authService) LoginWithGoogle(
 
 	email = strings.TrimSpace(email)
 
-	// Pastikan email Google sudah diverifikasi.
 	emailVerified, ok := payload.Claims["email_verified"].(bool)
 	if !ok || !emailVerified {
 		return models.User{}, errors.New("email Google belum diverifikasi")
 	}
 
-	// Ambil nama dari Google.
-	// Kalau tidak ada, gunakan bagian sebelum @ pada email.
 	username := ""
 
 	if name, ok := payload.Claims["name"].(string); ok {
@@ -202,10 +176,6 @@ func (s *authService) LoginWithGoogle(
 	if username == "" {
 		username = strings.Split(email, "@")[0]
 	}
-
-	// ----------------------------------------------------------
-	// 3. Cari user berdasarkan Google ID
-	// ----------------------------------------------------------
 
 	var user models.User
 
@@ -222,17 +192,11 @@ func (s *authService) LoginWithGoogle(
 		return models.User{}, errors.New("gagal mencari akun Google")
 	}
 
-	// ----------------------------------------------------------
-	// 4. Kalau belum ada Google ID, cari berdasarkan email
-	// ----------------------------------------------------------
-
 	err = s.db.
 		Where("email = ?", email).
 		First(&user).Error
 
 	if err == nil {
-		// User dengan email tersebut sudah ada.
-		// Hubungkan akun tersebut dengan Google.
 		user.GoogleID = googleID
 
 		if err := s.db.Save(&user).Error; err != nil {
@@ -250,14 +214,8 @@ func (s *authService) LoginWithGoogle(
 		return models.User{}, errors.New("gagal mencari email user")
 	}
 
-	// ----------------------------------------------------------
-	// 5. User belum ada → buat user baru
-	// ----------------------------------------------------------
-
 	username = s.generateUniqueUsername(username)
 
-	// Password tetap diperlukan karena kolom password di database
-	// sekarang memiliki constraint NOT NULL.
 	randomPassword, err := generateRandomPassword()
 	if err != nil {
 		return models.User{}, errors.New(
@@ -279,7 +237,7 @@ func (s *authService) LoginWithGoogle(
 		Username: username,
 		Email:    email,
 		Password: string(passwordHash),
-		GoogleID:  googleID,
+		GoogleID: googleID,
 	}
 
 	if err := s.db.Create(&user).Error; err != nil {
@@ -288,15 +246,10 @@ func (s *authService) LoginWithGoogle(
 		)
 	}
 
-	// Jangan pernah mengirim password ke response.
 	user.Password = ""
 
 	return user, nil
 }
-
-// ============================================================
-// GENERATE UNIQUE USERNAME
-// ============================================================
 
 func (s *authService) generateUniqueUsername(
 	baseUsername string,
@@ -326,10 +279,6 @@ func (s *authService) generateUniqueUsername(
 		counter++
 	}
 }
-
-// ============================================================
-// RANDOM PASSWORD
-// ============================================================
 
 func generateRandomPassword() (string, error) {
 	bytes := make([]byte, 32)

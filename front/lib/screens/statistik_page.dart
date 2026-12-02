@@ -189,7 +189,7 @@ class _StatistikPageState extends State<StatistikPage> {
                       icon: Icons.format_list_bulleted,
                       title: 'Daftar bahan',
                       isActive: false,
-                      activeAccentColor: const Color(0xFF81C784),
+                      activeAccentColor: const Color(0xFF83AEF0),
                       onTap: () {
                         setState(() => _isSidebarOpen = false);
                         Navigator.pushReplacement(
@@ -205,7 +205,7 @@ class _StatistikPageState extends State<StatistikPage> {
                       icon: Icons.history,
                       title: 'Riwayat',
                       isActive: false,
-                      activeAccentColor: const Color(0xFF64B5F6),
+                      activeAccentColor: const Color(0xFFF66478),
                       onTap: () {
                         setState(() => _isSidebarOpen = false);
                         Navigator.pushReplacement(

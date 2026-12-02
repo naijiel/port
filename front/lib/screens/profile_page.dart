@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../models/user.dart';
+import '../services/auth_service.dart';
+import 'login_page.dart';
 
 class ProfilePage extends StatefulWidget {
   final User user;
@@ -12,11 +15,11 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
+  final AuthService _authService = AuthService();
   late User _currentUser;
   bool _isSaving = false;
 
-  // Warna aksen senada dengan identitas utama SisaIn
-  static const Color _accentColor = Color(0xFF81C784);
+  static const Color _accentColor = Color.fromARGB(255, 131, 174, 240);
 
   @override
   void initState() {
@@ -25,7 +28,6 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   void _kembaliKeHome() {
-    // Mengembalikan objek _currentUser terbaru agar HomePage langsung ter-update
     Navigator.pop(context, _currentUser);
   }
 
@@ -112,24 +114,37 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Future<void> _prosesUpdateUsername(String newUsername) async {
     if (newUsername == _currentUser.username) return;
+    if (_currentUser.idUser == null) return;
 
     setState(() => _isSaving = true);
 
-    // TODO: Sambungkan ke AuthService / UserService.updateUsername(_currentUser.idUser, newUsername)
-    await Future.delayed(const Duration(milliseconds: 300));
+    final response = await _authService.updateUsername(
+      _currentUser.idUser!,
+      newUsername,
+    );
 
     if (!mounted) return;
+
     setState(() {
-      _currentUser = User(
-        idUser: _currentUser.idUser,
-        username: newUsername,
-        email: _currentUser.email,
-      );
       _isSaving = false;
+      if (response.success) {
+        _currentUser =
+            response.user ??
+            User(
+              idUser: _currentUser.idUser,
+              username: newUsername,
+              email: _currentUser.email,
+            );
+      }
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Username berhasil diperbarui')),
+      SnackBar(
+        content: Text(response.message),
+        backgroundColor: response.success
+            ? Colors.blue.shade400
+            : Colors.red.shade500,
+      ),
     );
   }
 
@@ -294,16 +309,26 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Future<void> _prosesUpdatePassword(String oldPass, String newPass) async {
+    if (_currentUser.idUser == null) return;
+
     setState(() => _isSaving = true);
 
-    // TODO: Sambungkan ke AuthService / UserService.updatePassword(_currentUser.idUser, oldPass, newPass)
-    await Future.delayed(const Duration(milliseconds: 300));
+    final response = await _authService.updatePassword(
+      _currentUser.idUser!,
+      oldPass,
+      newPass,
+    );
 
     if (!mounted) return;
     setState(() => _isSaving = false);
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Kata sandi berhasil diperbarui')),
+      SnackBar(
+        content: Text(response.message),
+        backgroundColor: response.success
+            ? Colors.green.shade700
+            : Colors.red.shade700,
+      ),
     );
   }
 
@@ -327,11 +352,17 @@ class _ProfilePageState extends State<ProfilePage> {
             child: Text('Batal', style: TextStyle(color: Colors.grey.shade700)),
           ),
           ElevatedButton(
-            onPressed: () {
+            onPressed: () async {
               Navigator.pop(ctx);
-              // TODO: Ganti '/login' atau arahkan langsung ke halaman LoginPage kamu
-              Navigator.of(context)
-                  .pushNamedAndRemoveUntil('/login', (route) => false);
+              try {
+                await GoogleSignIn.instance.signOut();
+              } catch (_) {}
+
+              if (!mounted) return;
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(builder: (context) => const LoginPage()),
+                (route) => false,
+              );
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red.shade600,
@@ -365,7 +396,6 @@ class _ProfilePageState extends State<ProfilePage> {
         backgroundColor: const Color(0xFFF8F8F8),
         body: Stack(
           children: [
-            // Gradasi 2 warna seragam dengan halaman lain
             Container(
               height: 180,
               decoration: BoxDecoration(
@@ -382,7 +412,6 @@ class _ProfilePageState extends State<ProfilePage> {
             SafeArea(
               child: Column(
                 children: [
-                  // Header Bar
                   Padding(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16.0,
@@ -413,13 +442,11 @@ class _ProfilePageState extends State<ProfilePage> {
                       ],
                     ),
                   ),
-
                   if (_isSaving)
                     const LinearProgressIndicator(
                       minHeight: 2,
                       color: _accentColor,
                     ),
-
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsets.symmetric(
@@ -429,7 +456,6 @@ class _ProfilePageState extends State<ProfilePage> {
                       child: Column(
                         children: [
                           const SizedBox(height: 12),
-                          // Icon Profile di tengah & Username di bawahnya
                           Container(
                             width: 96,
                             height: 96,
@@ -472,8 +498,6 @@ class _ProfilePageState extends State<ProfilePage> {
                             ),
                           ),
                           const SizedBox(height: 28),
-
-                          // Kartu Informasi & Pengaturan Akun
                           Container(
                             decoration: BoxDecoration(
                               color: Colors.white,
@@ -524,10 +548,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               ],
                             ),
                           ),
-
                           const Spacer(),
-
-                          // Tombol Logout paling bawah
                           SizedBox(
                             width: double.infinity,
                             height: 50,

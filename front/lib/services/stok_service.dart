@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 import '../models/stok.dart';
 
 class StokService {
-  final String baseUrl = 'http://192.168.1.43:8080/v1/stok';
+  final String baseUrl = 'http://192.168.1.116:8080/v1/stok';
 
   Future<List<Stok>> getStokByUser(int idUser) async {
     try {

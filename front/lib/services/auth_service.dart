@@ -14,7 +14,7 @@ class AuthResponse {
 }
 
 class AuthService {
-  final String baseUrl = 'http://192.168.1.43:8080/v1/auth';
+  final String baseUrl = 'http://192.168.1.116:8080/v1/auth';
 
   static const String googleServerClientId =
       '1042097971776-k5i95an41dcpstk7rbteinmok3e1b5tp.apps.googleusercontent.com';
@@ -197,319 +197,69 @@ class AuthService {
       );
     }
   }
+
+  Future<AuthResponse> updateUsername(int idUser, String newUsername) async {
+    try {
+      final response = await http.put(
+        Uri.parse('$baseUrl/username'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'id_user': idUser, 'username': newUsername}),
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        User? user;
+        if (data['data'] != null) {
+          user = User.fromJson(data['data']);
+        }
+        return AuthResponse(
+          success: true,
+          message: data['message'] ?? 'Username berhasil diperbarui',
+          user: user,
+        );
+      }
+
+      return AuthResponse(
+        success: false,
+        message: data['message'] ?? 'Gagal memperbarui username',
+      );
+    } catch (e) {
+      return AuthResponse(success: false, message: 'Gagal terhubung ke server');
+    }
+  }
+
+  Future<AuthResponse> updatePassword(
+    int idUser,
+    String oldPassword,
+    String newPassword,
+  ) async {
+    try {
+      final response = await http.put(
+        Uri.parse('$baseUrl/password'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'id_user': idUser,
+          'old_password': oldPassword,
+          'new_password': newPassword,
+        }),
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return AuthResponse(
+          success: true,
+          message: data['message'] ?? 'Kata sandi berhasil diperbarui',
+        );
+      }
+
+      return AuthResponse(
+        success: false,
+        message: data['message'] ?? 'Gagal memperbarui kata sandi',
+      );
+    } catch (e) {
+      return AuthResponse(success: false, message: 'Gagal terhubung ke server');
+    }
+  }
 }
-
-// import 'dart:convert';
-
-// import 'package:http/http.dart' as http;
-
-// import '../models/user.dart';
-
-// class AuthResponse {
-//   final bool success;
-//   final String message;
-//   final User? user;
-
-//   AuthResponse({required this.success, required this.message, this.user});
-// }
-
-// class AuthService {
-//   final String baseUrl = 'http://192.168.1.35:8080/v1/auth';
-
-//   // ============================================================
-//   // REGISTER
-//   // ============================================================
-
-//   static Future<AuthResponse> registerStatic(
-//     String username,
-//     String email,
-//     String password,
-//   ) async {
-//     return AuthService().register(username, email, password);
-//   }
-
-//   Future<AuthResponse> register(
-//     String username,
-//     String email,
-//     String password,
-//   ) async {
-//     try {
-//       final response = await http.post(
-//         Uri.parse('$baseUrl/register'),
-//         headers: {'Content-Type': 'application/json'},
-//         body: jsonEncode({
-//           'username': username,
-//           'email': email,
-//           'password': password,
-//         }),
-//       );
-
-//       print('=== DEBUG REGISTER ===');
-//       print('Status: ${response.statusCode}');
-//       print('Body: ${response.body}');
-
-//       final data = jsonDecode(response.body);
-
-//       if (response.statusCode == 200 || response.statusCode == 201) {
-//         User? user;
-
-//         if (data['data'] != null) {
-//           user = User.fromJson(data['data']);
-//         }
-
-//         return AuthResponse(
-//           success: true,
-//           message: data['message'] ?? 'Registrasi berhasil',
-//           user: user,
-//         );
-//       }
-
-//       return AuthResponse(
-//         success: false,
-//         message: data['message'] ?? 'Registrasi gagal',
-//       );
-//     } catch (e) {
-//       print('=== ERROR REGISTER ===');
-//       print(e);
-
-//       return AuthResponse(success: false, message: 'Gagal terhubung ke server');
-//     }
-//   }
-
-//   // ============================================================
-//   // LOGIN
-//   // ============================================================
-
-//   static Future<AuthResponse> loginStatic(String email, String password) async {
-//     return AuthService().login(email, password);
-//   }
-
-//   Future<AuthResponse> login(String email, String password) async {
-//     try {
-//       final response = await http.post(
-//         Uri.parse('$baseUrl/login'),
-//         headers: {'Content-Type': 'application/json'},
-//         body: jsonEncode({'email': email, 'password': password}),
-//       );
-
-//       print('=== DEBUG LOGIN ===');
-//       print('Status: ${response.statusCode}');
-//       print('Body: ${response.body}');
-
-//       final data = jsonDecode(response.body);
-
-//       if (response.statusCode == 200) {
-//         User? user;
-
-//         /*
-//          * Backend diharapkan mengirim data user seperti:
-//          *
-//          * data: {
-//          *   id_user: ...,
-//          *   username: ...,
-//          *   email: ...
-//          * }
-//          *
-//          * Data tersebut kemudian diubah menjadi User.
-//          */
-//         if (data['data'] != null) {
-//           user = User.fromJson(data['data']);
-//         }
-
-//         return AuthResponse(
-//           success: true,
-//           message: data['message'] ?? 'Login berhasil',
-//           user: user,
-//         );
-//       }
-
-//       return AuthResponse(
-//         success: false,
-//         message: data['message'] ?? 'Email atau password salah',
-//       );
-//     } catch (e) {
-//       print('=== ERROR LOGIN ===');
-//       print(e);
-
-//       return AuthResponse(success: false, message: 'Gagal terhubung ke server');
-//     }
-//   }
-
-//   // ============================================================
-//   // GOOGLE LOGIN / GOOGLE REGISTER
-//   // ============================================================
-
-//   static Future<AuthResponse> loginWithGoogleStatic() async {
-//     return AuthService().loginWithGoogle();
-//   }
-
-//   Future<AuthResponse> loginWithGoogle() async {
-//     /*
-//      * TODO:
-//      *
-//      * Google Sign-In belum disambungkan ke backend.
-//      *
-//      * Alur yang nantinya digunakan:
-//      *
-//      * Google Sign-In
-//      *       ↓
-//      * Google credential / ID token
-//      *       ↓
-//      * AuthService
-//      *       ↓
-//      * POST ke backend Go
-//      *       ↓
-//      * Backend memverifikasi Google token
-//      *       ↓
-//      * Backend mencari / membuat user
-//      *       ↓
-//      * Backend mengembalikan data User
-//      *       ↓
-//      * AuthResponse.user
-//      *
-//      * Endpoint dan format request Google belum ditentukan
-//      * karena backend Go belum kita sesuaikan.
-//      */
-
-//     return AuthResponse(
-//       success: false,
-//       message: 'Google Sign-In belum tersedia',
-//     );
-//   }
-// }
-// ```
-
-// import 'dart:convert';
-
-// import 'package:http/http.dart' as http;
-
-// import '../models/user.dart';
-
-// class AuthResponse {
-//   final bool success;
-//   final String message;
-//   final User? user;
-
-//   AuthResponse({required this.success, required this.message, this.user});
-// }
-
-// class AuthService {
-//   final String baseUrl = 'http://192.168.1.35:8080/v1/auth';
-
-//   static Future<AuthResponse> registerStatic(
-//     String username,
-//     String email,
-//     String password,
-//   ) async {
-//     return AuthService().register(username, email, password);
-//   }
-
-//   Future<AuthResponse> register(
-//     String username,
-//     String email,
-//     String password,
-//   ) async {
-//     try {
-//       final response = await http.post(
-//         Uri.parse('$baseUrl/register'),
-//         headers: {'Content-Type': 'application/json'},
-//         body: jsonEncode({
-//           'username': username,
-//           'email': email,
-//           'password': password,
-//         }),
-//       );
-
-//       print('=== DEBUG REGISTER ===');
-//       print('Status: ${response.statusCode}');
-//       print('Body: ${response.body}');
-
-//       final data = jsonDecode(response.body);
-
-//       if (response.statusCode == 200) {
-//         User? user;
-
-//         if (data['data'] != null) {
-//           user = User.fromJson(data['data']);
-//         }
-
-//         return AuthResponse(
-//           success: true,
-//           message: data['message'] ?? 'Registrasi berhasil',
-//           user: user,
-//         );
-//       }
-
-//       return AuthResponse(
-//         success: false,
-//         message: data['message'] ?? 'Registrasi gagal',
-//       );
-//     } catch (e) {
-//       print('=== ERROR REGISTER ===');
-//       print(e);
-
-//       return AuthResponse(success: false, message: 'Gagal terhubung ke server');
-//     }
-//   }
-
-//   static Future<AuthResponse> loginStatic(String email, String password) async {
-//     return AuthService().login(email, password);
-//   }
-
-//   Future<AuthResponse> login(String email, String password) async {
-//     try {
-//       final response = await http.post(
-//         Uri.parse('$baseUrl/login'),
-//         headers: {'Content-Type': 'application/json'},
-//         body: jsonEncode({'email': email, 'password': password}),
-//       );
-
-//       print('=== DEBUG LOGIN ===');
-//       print('Status: ${response.statusCode}');
-//       print('Body: ${response.body}');
-
-//       final data = jsonDecode(response.body);
-
-//       if (response.statusCode == 200) {
-//         User? user;
-
-//         // Backend mengirim:
-//         // data: {
-//         //   id_user: ...,
-//         //   username: ...,
-//         //   email: ...
-//         // }
-//         if (data['data'] != null) {
-//           user = User.fromJson(data['data']);
-//         }
-
-//         return AuthResponse(
-//           success: true,
-//           message: data['message'] ?? 'Login berhasil',
-//           user: user,
-//         );
-//       }
-
-//       return AuthResponse(
-//         success: false,
-//         message: data['message'] ?? 'Email atau password salah',
-//       );
-//     } catch (e) {
-//       print('=== ERROR LOGIN ===');
-//       print(e);
-
-//       return AuthResponse(success: false, message: 'Gagal terhubung ke server');
-//     }
-//   }
-
-//   static Future<AuthResponse> loginWithGoogleStatic() async {
-//     return AuthService().loginWithGoogle();
-//   }
-
-//   Future<AuthResponse> loginWithGoogle() async {
-//     return AuthResponse(
-//       success: false,
-//       message: 'Google Sign-In belum tersedia',
-//     );
-//   }
-// }

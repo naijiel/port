@@ -216,7 +216,7 @@ class _RiwayatPageState extends State<RiwayatPage> {
                       return ChoiceChip(
                         label: Text(status),
                         selected: selected,
-                        selectedColor: const Color(0xFF64B5F6)
+                        selectedColor: const Color(0xFFF66478)
                             .withOpacity(0.30),
                         onSelected: (_) {
                           setModalState(() => tempStatus = status);
@@ -238,7 +238,7 @@ class _RiwayatPageState extends State<RiwayatPage> {
                           return ChoiceChip(
                             label: Text(kat),
                             selected: selected,
-                            selectedColor: const Color(0xFF64B5F6)
+                            selectedColor: const Color(0xFFF66478)
                                 .withOpacity(0.30),
                             onSelected: (_) {
                               setModalState(() => tempKategori = kat);
@@ -330,7 +330,7 @@ class _RiwayatPageState extends State<RiwayatPage> {
                       icon: Icons.format_list_bulleted,
                       title: 'Daftar bahan',
                       isActive: false,
-                      activeAccentColor: const Color(0xFF81C784),
+                      activeAccentColor: const Color(0xFF83AEF0),
                       onTap: () {
                         setState(() => _isSidebarOpen = false);
                         Navigator.pushReplacement(
@@ -346,7 +346,7 @@ class _RiwayatPageState extends State<RiwayatPage> {
                       icon: Icons.history,
                       title: 'Riwayat',
                       isActive: true,
-                      activeAccentColor: const Color(0xFF64B5F6),
+                      activeAccentColor: const Color(0xFFF66478),
                       onTap: () => setState(() => _isSidebarOpen = false),
                     ),
                     _buildSidebarItem(
@@ -399,7 +399,7 @@ class _RiwayatPageState extends State<RiwayatPage> {
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
                               colors: [
-                                const Color(0xFF64B5F6).withOpacity(0.35),
+                                const Color(0xFFF66478).withOpacity(0.35),
                                 const Color(0xFFF8F8F8),
                               ],
                             ),
@@ -441,7 +441,7 @@ class _RiwayatPageState extends State<RiwayatPage> {
                                             24,
                                           ),
                                           border: Border.all(
-                                            color: const Color(0xFF64B5F6),
+                                            color: const Color(0xFFF66478),
                                             width: 1.5,
                                           ),
                                         ),
@@ -529,7 +529,7 @@ class _RiwayatPageState extends State<RiwayatPage> {
                                           ),
                                           decoration: BoxDecoration(
                                             color: isFilterActive
-                                                ? const Color(0xFF1976D2)
+                                                ? const Color(0xFFF66478)
                                                 : Colors.black,
                                             borderRadius: BorderRadius.circular(
                                               8,
@@ -570,6 +570,24 @@ class _RiwayatPageState extends State<RiwayatPage> {
                                     ? _buildFilterTidakDitemukan()
                                     : _buildDaftarRiwayat(displayedRiwayat),
                               ),
+
+                              if (!_isLoading && listRiwayat.isNotEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    24.0,
+                                    8.0,
+                                    24.0,
+                                    16.0,
+                                  ),
+                                  child: Text(
+                                    'Daftar riwayat akan terhapus dalam 30 hari',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey.shade600,
+                                    ),
+                                  ),
+                                ),
                             ],
                           ),
                         ),
@@ -702,8 +720,8 @@ class _RiwayatPageState extends State<RiwayatPage> {
                               fontSize: 10,
                               fontWeight: FontWeight.bold,
                               color: isSelesai
-                                  ? Colors.green.shade800
-                                  : Colors.red.shade800,
+                                  ? Colors.green.shade900
+                                  : Colors.red.shade900,
                             ),
                           ),
                         ),
@@ -716,7 +734,7 @@ class _RiwayatPageState extends State<RiwayatPage> {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF64B5F6).withOpacity(0.22),
+                        color: const Color(0xFFF66478).withOpacity(0.22),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(

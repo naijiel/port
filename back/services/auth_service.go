@@ -19,6 +19,8 @@ type AuthService interface {
 	Register(input models.RegisterInput) (models.User, error)
 	Login(input models.LoginInput) (models.User, error)
 	LoginWithGoogle(input models.GoogleLoginInput) (models.User, error)
+	UpdateUsername(idUser uint, newUsername string) (models.User, error)
+	UpdatePassword(idUser uint, oldPassword, newPassword string) error
 }
 
 type authService struct {
@@ -251,6 +253,62 @@ func (s *authService) LoginWithGoogle(
 	return user, nil
 }
 
+func (s *authService) UpdateUsername(idUser uint, newUsername string) (models.User, error) {
+	newUsername = strings.TrimSpace(newUsername)
+	if newUsername == "" {
+		return models.User{}, errors.New("username baru wajib diisi")
+	}
+
+	var user models.User
+	if err := s.db.First(&user, idUser).Error; err != nil {
+		return models.User{}, errors.New("user tidak ditemukan")
+	}
+
+	var existing models.User
+	err := s.db.Where("username = ? AND id_user != ?", newUsername, idUser).First(&existing).Error
+	if err == nil {
+		return models.User{}, errors.New("username sudah digunakan akun lain")
+	}
+
+	user.Username = newUsername
+	if err := s.db.Save(&user).Error; err != nil {
+		return models.User{}, errors.New("gagal memperbarui username")
+	}
+
+	user.Password = ""
+	return user, nil
+}
+
+func (s *authService) UpdatePassword(idUser uint, oldPassword, newPassword string) error {
+	if oldPassword == "" || newPassword == "" {
+		return errors.New("password lama dan password baru wajib diisi")
+	}
+	if len(newPassword) < 6 {
+		return errors.New("password baru minimal 6 karakter")
+	}
+
+	var user models.User
+	if err := s.db.First(&user, idUser).Error; err != nil {
+		return errors.New("user tidak ditemukan")
+	}
+
+	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(oldPassword)); err != nil {
+		return errors.New("kata sandi lama tidak sesuai")
+	}
+
+	passwordHash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
+	if err != nil {
+		return errors.New("gagal mengenkripsi kata sandi baru")
+	}
+
+	user.Password = string(passwordHash)
+	if err := s.db.Save(&user).Error; err != nil {
+		return errors.New("gagal menyimpan kata sandi baru")
+	}
+
+	return nil
+}
+
 func (s *authService) generateUniqueUsername(
 	baseUsername string,
 ) string {
@@ -289,229 +347,3 @@ func generateRandomPassword() (string, error) {
 
 	return hex.EncodeToString(bytes), nil
 }
-
-
-
-// import (
-// 	"back/models"
-// 	"errors"
-// 	"strings"
-
-// 	"golang.org/x/crypto/bcrypt"
-// 	"gorm.io/gorm"
-// )
-
-// type AuthService interface {
-// 	Register(input models.RegisterInput) (models.User, error)
-// 	Login(input models.LoginInput) (models.User, error)
-// 	LoginWithGoogle(input models.GoogleLoginInput) (models.User, error)
-// }
-
-// type authService struct {
-// 	db *gorm.DB
-// }
-
-// func NewAuthService(db *gorm.DB) AuthService {
-// 	return &authService{
-// 		db: db,
-// 	}
-// }
-
-// func (s *authService) Register(input models.RegisterInput) (models.User, error) {
-// 	input.Username = strings.TrimSpace(input.Username)
-// 	input.Email = strings.TrimSpace(input.Email)
-
-// 	if input.Username == "" {
-// 		return models.User{}, errors.New("username wajib diisi")
-// 	}
-
-// 	if input.Email == "" {
-// 		return models.User{}, errors.New("email wajib diisi")
-// 	}
-
-// 	if input.Password == "" {
-// 		return models.User{}, errors.New("password wajib diisi")
-// 	}
-
-// 	var existingUser models.User
-
-// 	err := s.db.
-// 		Where("email = ?", input.Email).
-// 		First(&existingUser).Error
-
-// 	if err == nil {
-// 		return models.User{}, errors.New("email sudah terdaftar")
-// 	}
-
-// 	if !errors.Is(err, gorm.ErrRecordNotFound) {
-// 		return models.User{}, errors.New("gagal mengecek email")
-// 	}
-
-// 	passwordHash, err := bcrypt.GenerateFromPassword(
-// 		[]byte(input.Password),
-// 		bcrypt.DefaultCost,
-// 	)
-// 	if err != nil {
-// 		return models.User{}, errors.New("gagal mengenkripsi password")
-// 	}
-
-// 	user := models.User{
-// 		Username: input.Username,
-// 		Email:    input.Email,
-// 		Password: string(passwordHash),
-// 	}
-
-// 	if err := s.db.Create(&user).Error; err != nil {
-// 		return models.User{}, errors.New("gagal menyimpan user ke database")
-// 	}
-
-// 	// Jangan pernah mengirim password ke response.
-// 	user.Password = ""
-
-// 	return user, nil
-// }
-
-// func (s *authService) Login(input models.LoginInput) (models.User, error) {
-// 	input.Email = strings.TrimSpace(input.Email)
-
-// 	if input.Email == "" {
-// 		return models.User{}, errors.New("email wajib diisi")
-// 	}
-
-// 	if input.Password == "" {
-// 		return models.User{}, errors.New("password wajib diisi")
-// 	}
-
-// 	var user models.User
-
-// 	err := s.db.
-// 		Where("email = ?", input.Email).
-// 		First(&user).Error
-
-// 	if err != nil {
-// 		return models.User{}, errors.New("email atau password salah")
-// 	}
-
-// 	err = bcrypt.CompareHashAndPassword(
-// 		[]byte(user.Password),
-// 		[]byte(input.Password),
-// 	)
-// 	if err != nil {
-// 		return models.User{}, errors.New("email atau password salah")
-// 	}
-
-// 	// Jangan pernah mengirim password ke response.
-// 	user.Password = ""
-
-// 	return user, nil
-// }
-
-// func (s *authService) LoginWithGoogle(input models.GoogleLoginInput) (models.User, error) {
-// 	// Implementasi final menunggu model/config Google.
-// 	return models.User{}, errors.New("Google Sign-In belum dikonfigurasi")
-// }
-
-
-
-// package services
-
-// import (
-// 	"back/models"
-// 	"errors"
-// 	"strings"
-
-// 	"golang.org/x/crypto/bcrypt"
-// 	"gorm.io/gorm"
-// )
-
-// type AuthService interface {
-// 	Register(input models.RegisterInput) (models.User, error)
-// 	Login(input models.LoginInput) (models.User, error)
-// }
-
-// type authService struct {
-// 	db *gorm.DB
-// }
-
-// func NewAuthService(db *gorm.DB) AuthService {
-// 	return &authService{
-// 		db: db,
-// 	}
-// }
-
-// func (s *authService) Register(input models.RegisterInput) (models.User, error) {
-// 	input.Username = strings.TrimSpace(input.Username)
-// 	input.Email = strings.TrimSpace(input.Email)
-
-// 	// Cek email
-// 	var existingUser models.User
-
-// 	err := s.db.
-// 		Where("email = ?", input.Email).
-// 		First(&existingUser).Error
-
-// 	if err == nil {
-// 		return models.User{}, errors.New("email sudah terdaftar")
-// 	}
-
-// 	if !errors.Is(err, gorm.ErrRecordNotFound) {
-// 		return models.User{}, errors.New("gagal mengecek email")
-// 	}
-
-// 	// Hash password
-// 	passwordHash, err := bcrypt.GenerateFromPassword(
-// 		[]byte(input.Password),
-// 		bcrypt.DefaultCost,
-// 	)
-
-// 	if err != nil {
-// 		return models.User{}, errors.New("gagal mengenkripsi password")
-// 	}
-
-// 	// Buat user
-// 	user := models.User{
-// 		Username: input.Username,
-// 		Email:    input.Email,
-// 		Password: string(passwordHash),
-// 	}
-
-// 	// INSERT ke database
-// 	if err := s.db.Create(&user).Error; err != nil {
-// 		return models.User{}, errors.New("gagal menyimpan user ke database")
-// 	}
-
-// 	// Jangan kirim password ke Flutter
-// 	user.Password = ""
-
-// 	return user, nil
-// }
-
-// func (s *authService) Login(input models.LoginInput) (models.User, error) {
-// 	var user models.User
-
-// 	input.Email = strings.TrimSpace(input.Email)
-
-// 	// Cari user berdasarkan email
-// 	err := s.db.
-// 		Where("email = ?", input.Email).
-// 		First(&user).Error
-
-// 	if err != nil {
-// 		return models.User{}, errors.New("email atau password salah")
-// 	}
-
-// 	// Cocokkan password
-// 	err = bcrypt.CompareHashAndPassword(
-// 		[]byte(user.Password),
-// 		[]byte(input.Password),
-// 	)
-
-// 	if err != nil {
-// 		return models.User{}, errors.New("email atau password salah")
-// 	}
-
-// 	// Jangan kirim password hash
-// 	user.Password = ""
-
-// 	return user, nil
-// }

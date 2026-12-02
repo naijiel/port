@@ -205,11 +205,25 @@ func (s *StokController) GetStatistikStok(c *gin.Context) {
 	// Pastikan data expired H+1 sudah tersinkronisasi
 	s.syncAutoExpired(idUser)
 
-	// 1. Hitung total berdasarkan status
+	// 1. Hitung total berdasarkan status khusus untuk BULAN BERJALAN
 	var totalAktif, totalSelesai, totalTerabaikan int64
-	s.DB.Model(&models.Stok{}).Where("id_user = ? AND status_stok = ?", idUser, "AKTIF").Count(&totalAktif)
-	s.DB.Model(&models.Stok{}).Where("id_user = ? AND status_stok = ?", idUser, "SELESAI").Count(&totalSelesai)
-	s.DB.Model(&models.Stok{}).Where("id_user = ? AND status_stok = ?", idUser, "TERABAIKAN").Count(&totalTerabaikan)
+
+	// Stok AKTIF yang diinput (tanggal_masuk) pada bulan & tahun berjalan
+	s.DB.Model(&models.Stok{}).
+		Where("id_user = ? AND status_stok = ? AND MONTH(tanggal_masuk) = MONTH(CURDATE()) AND YEAR(tanggal_masuk) = YEAR(CURDATE())", idUser, "AKTIF").
+		Count(&totalAktif)
+
+	// Stok SELESAI yang dipindahkan ke riwayat pada bulan & tahun berjalan
+	s.DB.Table("RIWAYAT").
+		Joins("JOIN STOK ON STOK.id_stok = RIWAYAT.id_stok").
+		Where("STOK.id_user = ? AND STOK.status_stok = ? AND MONTH(RIWAYAT.tanggal_dipindahkan) = MONTH(CURDATE()) AND YEAR(RIWAYAT.tanggal_dipindahkan) = YEAR(CURDATE())", idUser, "SELESAI").
+		Count(&totalSelesai)
+
+	// Stok TERABAIKAN yang dipindahkan ke riwayat pada bulan & tahun berjalan
+	s.DB.Table("RIWAYAT").
+		Joins("JOIN STOK ON STOK.id_stok = RIWAYAT.id_stok").
+		Where("STOK.id_user = ? AND STOK.status_stok = ? AND MONTH(RIWAYAT.tanggal_dipindahkan) = MONTH(CURDATE()) AND YEAR(RIWAYAT.tanggal_dipindahkan) = YEAR(CURDATE())", idUser, "TERABAIKAN").
+		Count(&totalTerabaikan)
 
 	totalSemua := totalAktif + totalSelesai + totalTerabaikan
 

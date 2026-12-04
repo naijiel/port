@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 
-import '../models/user.dart';
 import '../models/stok.dart';
+import '../models/user.dart';
+import '../services/stok_image_service.dart';
 import '../services/stok_service.dart';
 import 'daftar_bahan_page.dart';
 import 'statistik_page.dart';
@@ -41,6 +44,26 @@ class _RiwayatPageState extends State<RiwayatPage> {
     } catch (_) {
       return rawDate;
     }
+  }
+
+  // Menentukan warna & ikon vektor berdasarkan kategori bahan
+  ({Color color, IconData icon}) _getKategoriVisual(Stok item) {
+    final kat = (item.namaKategori ?? '').toLowerCase();
+    if (kat.contains('sayur')) {
+      return (color: const Color(0xFF66BB6A), icon: Icons.eco_rounded);
+    } else if (kat.contains('buah')) {
+      return (color: const Color(0xFFFF8A65), icon: Icons.spa_rounded);
+    } else if (kat.contains('daging') ||
+        kat.contains('ikan') ||
+        kat.contains('lauk')) {
+      return (color: const Color(0xFFF66478), icon: Icons.set_meal_rounded);
+    } else if (kat.contains('bumbu') || kat.contains('rempah')) {
+      return (
+        color: const Color(0xFFFFB74D),
+        icon: Icons.local_florist_rounded,
+      );
+    }
+    return (color: const Color(0xFF83AEF0), icon: Icons.kitchen_rounded);
   }
 
   List<Stok> get _filteredRiwayat {
@@ -86,6 +109,7 @@ class _RiwayatPageState extends State<RiwayatPage> {
 
   Future<void> _loadRiwayat() async {
     setState(() => _isLoading = true);
+    await StokImageService.instance.initCache();
     final data = await _stokService.getRiwayatByUser(widget.user.idUser ?? 0);
 
     if (mounted) {
@@ -351,7 +375,7 @@ class _RiwayatPageState extends State<RiwayatPage> {
                     ),
                     _buildSidebarItem(
                       icon: Icons.bar_chart,
-                      title: 'Statistik penyimpanan',
+                      title: 'Statistik pengelolaan',
                       isActive: false,
                       activeAccentColor: const Color(0xFFBA68C8),
                       onTap: () {
@@ -387,9 +411,9 @@ class _RiwayatPageState extends State<RiwayatPage> {
                 absorbing: _isSidebarOpen,
                 child: Material(
                   elevation: _isSidebarOpen ? 8 : 0,
-                  color: const Color(0xFFF8F8F8),
+                  color: const Color(0xFFF6F7F9),
                   child: Scaffold(
-                    backgroundColor: const Color(0xFFF8F8F8),
+                    backgroundColor: const Color(0xFFF6F7F9),
                     body: Stack(
                       children: [
                         Container(
@@ -400,7 +424,7 @@ class _RiwayatPageState extends State<RiwayatPage> {
                               end: Alignment.bottomCenter,
                               colors: [
                                 const Color(0xFFF66478).withOpacity(0.35),
-                                const Color(0xFFF8F8F8),
+                                const Color(0xFFF6F7F9),
                               ],
                             ),
                           ),
@@ -499,7 +523,7 @@ class _RiwayatPageState extends State<RiwayatPage> {
                               if (!_isLoading && listRiwayat.isNotEmpty)
                                 Padding(
                                   padding: const EdgeInsets.symmetric(
-                                    horizontal: 24.0,
+                                    horizontal: 20.0,
                                     vertical: 8.0,
                                   ),
                                   child: Row(
@@ -652,37 +676,58 @@ class _RiwayatPageState extends State<RiwayatPage> {
 
   Widget _buildDaftarRiwayat(List<Stok> items) {
     return ListView.builder(
-      padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
+      padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 8.0),
       itemCount: items.length,
       itemBuilder: (context, index) {
         final item = items[index];
         final bool isSelesai = item.statusStok.toUpperCase() == 'SELESAI';
+        final visual = _getKategoriVisual(item);
+        final imagePath = StokImageService.instance.getImagePathSync(
+          item.idStok,
+        );
+        final Color statusBorderColor = isSelesai
+            ? const Color(0xFF66BB6A)
+            : const Color(0xFFF66478);
 
         return Container(
           margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: statusBorderColor.withOpacity(0.35),
+              width: 1.2,
+            ),
             boxShadow: [
               BoxShadow(
                 color: Colors.black.withOpacity(0.03),
-                blurRadius: 6,
-                offset: const Offset(0, 2),
+                blurRadius: 8,
+                offset: const Offset(0, 3),
               ),
             ],
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Tampilkan foto jika ada, atau ikon kategori berwarna pastel jika tidak ada
               Container(
-                width: 70,
-                height: 70,
+                width: 48,
+                height: 48,
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(12),
+                  color: visual.color.withOpacity(0.16),
+                  borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Icon(Icons.crop_free, color: Colors.grey),
+                child: imagePath != null
+                    ? ClipRRect(
+                        borderRadius: BorderRadius.circular(14),
+                        child: Image.file(File(imagePath), fit: BoxFit.cover),
+                      )
+                    : Icon(
+                        visual.icon,
+                        color: Color.lerp(visual.color, Colors.black, 0.25),
+                        size: 24,
+                      ),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -698,6 +743,7 @@ class _RiwayatPageState extends State<RiwayatPage> {
                             style: const TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 15,
+                              color: Color(0xFF1E1E1E),
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -717,7 +763,7 @@ class _RiwayatPageState extends State<RiwayatPage> {
                           child: Text(
                             isSelesai ? 'Selesai' : 'Terabaikan',
                             style: TextStyle(
-                              fontSize: 10,
+                              fontSize: 10.5,
                               fontWeight: FontWeight.bold,
                               color: isSelesai
                                   ? Colors.green.shade900
@@ -727,22 +773,22 @@ class _RiwayatPageState extends State<RiwayatPage> {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 5),
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
-                        vertical: 2,
+                        vertical: 2.5,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF66478).withOpacity(0.22),
-                        borderRadius: BorderRadius.circular(4),
+                        color: visual.color.withOpacity(0.18),
+                        borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
                         item.namaKategori ?? 'Kategori #${item.idKategori}',
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w600,
-                          color: Colors.black87,
+                        style: TextStyle(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color.lerp(visual.color, Colors.black, 0.35),
                         ),
                       ),
                     ),
@@ -752,35 +798,38 @@ class _RiwayatPageState extends State<RiwayatPage> {
                           ? item.deskripsi
                           : 'Tidak ada deskripsi',
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: 12.5,
                         color: Colors.grey.shade700,
+                        height: 1.35,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Flexible(
-                          child: Text(
-                            'Masuk: ${_formatTanggal(item.tanggalMasuk)}',
-                            style: TextStyle(
-                              fontSize: 10,
-                              color: Colors.grey.shade500,
-                            ),
-                            overflow: TextOverflow.ellipsis,
+                        Text(
+                          'Masuk: ${_formatTanggal(item.tanggalMasuk)}',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Colors.grey.shade500,
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Flexible(
+                        Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
                           child: Text(
-                            'Rusak: ${_formatTanggal(item.tanggalPembusukan)}',
+                            '•',
                             style: TextStyle(
-                              fontSize: 10,
-                              color: Colors.grey.shade500,
+                              fontSize: 11,
+                              color: Colors.grey.shade400,
                             ),
-                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        Text(
+                          'Rusak: ${_formatTanggal(item.tanggalPembusukan)}',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Colors.grey.shade600,
                           ),
                         ),
                       ],

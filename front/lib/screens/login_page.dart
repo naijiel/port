@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'register_page.dart';
 import 'home_page.dart';
 import '../services/auth_service.dart';
+import '../services/session_service.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/google_button.dart';
 
@@ -55,6 +56,9 @@ class _LoginPageState extends State<LoginPage> {
       if (!mounted) return;
 
       if (response.success && response.user != null) {
+        await SessionService.saveUser(response.user!);
+        if (!mounted) return;
+
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (_) => HomePage(user: response.user!)),
@@ -96,6 +100,9 @@ class _LoginPageState extends State<LoginPage> {
       if (!mounted) return;
 
       if (response.success && response.user != null) {
+        await SessionService.saveUser(response.user!);
+        if (!mounted) return;
+
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (_) => HomePage(user: response.user!)),

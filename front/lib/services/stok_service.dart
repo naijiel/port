@@ -22,17 +22,32 @@ class StokService {
     }
   }
 
-  Future<bool> createStok(Stok stok) async {
+  /// Mengembalikan idStok yang baru dibuat (atau null jika gagal)
+  Future<int?> createStok(Stok stok) async {
     try {
       final response = await http.post(
         Uri.parse(baseUrl),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode(stok.toJson()),
       );
-      return response.statusCode == 200;
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final body = jsonDecode(response.body);
+        final data = body['data'];
+        if (data is Map && data['id_stok'] != null) {
+          return data['id_stok'] as int;
+        }
+        // Fallback: ambil id_stok paling besar milik user jika response tidak menyertakan objek data
+        final latestList = await getStokByUser(stok.idUser);
+        if (latestList.isNotEmpty) {
+          latestList.sort((a, b) => (b.idStok ?? 0).compareTo(a.idStok ?? 0));
+          return latestList.first.idStok;
+        }
+        return -1;
+      }
+      return null;
     } catch (e) {
       print('Error createStok: $e');
-      return false;
+      return null;
     }
   }
 

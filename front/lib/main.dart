@@ -1,19 +1,29 @@
 import 'package:flutter/material.dart';
 
+import 'models/user.dart';
+import 'services/notification_service.dart';
+import 'services/session_service.dart';
 import 'screens/login_page.dart';
+import 'screens/home_page.dart';
 
-void main() {
-  runApp(const NoteStokBahanApp());
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await NotificationService.instance.init();
+  final User? savedUser = await SessionService.getUser();
+  runApp(NoteStokBahanApp(initialUser: savedUser));
 }
 
 class NoteStokBahanApp extends StatelessWidget {
-  const NoteStokBahanApp({super.key});
+  final User? initialUser;
+
+  const NoteStokBahanApp({super.key, this.initialUser});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Note Stok Bahan',
       debugShowCheckedModeBanner: false,
+      navigatorKey: NotificationService.navigatorKey,
       theme: ThemeData(
         useMaterial3: true,
         fontFamily: 'Roboto',
@@ -52,33 +62,9 @@ class NoteStokBahanApp extends StatelessWidget {
           style: TextButton.styleFrom(foregroundColor: Colors.black87),
         ),
       ),
-      home: const LoginPage(),
+      home: initialUser != null
+          ? HomePage(user: initialUser!)
+          : const LoginPage(),
     );
   }
 }
-
-// import 'package:flutter/material.dart';
-
-// import 'screens/login_page.dart';
-
-// void main() {
-//   runApp(const NoteStokBahanApp());
-// }
-
-// class NoteStokBahanApp extends StatelessWidget {
-//   const NoteStokBahanApp({super.key});
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return MaterialApp(
-//       title: 'Note Stok Bahan',
-//       debugShowCheckedModeBanner: false,
-//       theme: ThemeData(
-//         useMaterial3: true,
-//         fontFamily: 'Roboto', // Menggunakan font bawaan/standar
-//         scaffoldBackgroundColor: const Color(0xFFF8F8F8),
-//       ),
-//       home: const LoginPage(),
-//     );
-//   }
-// }

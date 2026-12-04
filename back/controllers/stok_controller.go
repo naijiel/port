@@ -227,17 +227,17 @@ func (s *StokController) GetStatistikStok(c *gin.Context) {
 
 	totalSemua := totalAktif + totalSelesai + totalTerabaikan
 
-	// 2. Ambil data SELESAI bulan ini untuk hitung durasi pengelolaan per kategori
+	// 2. Ambil data SELESAI bulan ini untuk hitung sisa hari aman sebelum pembusukan per kategori
 	type RowDurasi struct {
 		NamaBahan          string `gorm:"column:nama_bahan"`
 		NamaKategori       string `gorm:"column:nama_kategori"`
-		TanggalMasuk       string `gorm:"column:tanggal_masuk"`
+		TanggalPembusukan  string `gorm:"column:tanggal_pembusukan"`
 		TanggalDipindahkan string `gorm:"column:tanggal_dipindahkan"`
 	}
 
 	var rows []RowDurasi
 	s.DB.Table("RIWAYAT").
-		Select("STOK.nama_bahan, KATEGORI.nama_kategori, STOK.tanggal_masuk, RIWAYAT.tanggal_dipindahkan").
+		Select("STOK.nama_bahan, KATEGORI.nama_kategori, STOK.tanggal_pembusukan, RIWAYAT.tanggal_dipindahkan").
 		Joins("JOIN STOK ON STOK.id_stok = RIWAYAT.id_stok").
 		Joins("JOIN KATEGORI ON KATEGORI.id_kategori = STOK.id_kategori").
 		Where("STOK.id_user = ? AND STOK.status_stok = ? AND MONTH(RIWAYAT.tanggal_dipindahkan) = MONTH(CURDATE()) AND YEAR(RIWAYAT.tanggal_dipindahkan) = YEAR(CURDATE())", idUser, "SELESAI").
@@ -251,37 +251,42 @@ func (s *StokController) GetStatistikStok(c *gin.Context) {
 		"Bumbu":   {},
 	}
 
-	var totalDurasiSemua float64
+	var totalSisaHariSemua float64
 	var jumlahSelesaiBulanIni int
 
 	for _, r := range rows {
-		tglMasuk, err1 := time.Parse("2006-01-02", r.TanggalMasuk[:10])
+		if len(r.TanggalPembusukan) < 10 || len(r.TanggalDipindahkan) < 10 {
+			continue
+		}
+
+		tglBusuk, err1 := time.Parse("2006-01-02", r.TanggalPembusukan[:10])
 		tglPindah, err2 := time.Parse("2006-01-02", r.TanggalDipindahkan[:10])
 		if err1 != nil || err2 != nil {
 			continue
 		}
 
-		durasi := tglPindah.Sub(tglMasuk).Hours() / 24.0
-		if durasi < 0 {
-			durasi = 0
+		// Hitung sisa hari sebelum tanggal pembusukan (Margin Kesegaran)
+		sisaHari := tglBusuk.Sub(tglPindah).Hours() / 24.0
+		if sisaHari < 0 {
+			sisaHari = 0
 		}
 
 		kat := r.NamaKategori
 		list := grafikKategori[kat]
 		list = append(list, TitikGrafik{
 			Urutan:    len(list) + 1,
-			Durasi:    durasi,
+			Durasi:    sisaHari,
 			NamaBahan: r.NamaBahan,
 		})
 		grafikKategori[kat] = list
 
-		totalDurasiSemua += durasi
+		totalSisaHariSemua += sisaHari
 		jumlahSelesaiBulanIni++
 	}
 
 	rataRataDurasi := 0.0
 	if jumlahSelesaiBulanIni > 0 {
-		rataRataDurasi = totalDurasiSemua / float64(jumlahSelesaiBulanIni)
+		rataRataDurasi = totalSisaHariSemua / float64(jumlahSelesaiBulanIni)
 	}
 
 	c.JSON(http.StatusOK, gin.H{

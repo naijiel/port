@@ -3,6 +3,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import '../models/user.dart';
 import '../services/auth_service.dart';
+import '../services/session_service.dart';
 import 'login_page.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -125,18 +126,27 @@ class _ProfilePageState extends State<ProfilePage> {
 
     if (!mounted) return;
 
-    setState(() {
-      _isSaving = false;
-      if (response.success) {
-        _currentUser =
-            response.user ??
-            User(
-              idUser: _currentUser.idUser,
-              username: newUsername,
-              email: _currentUser.email,
-            );
-      }
-    });
+    if (response.success) {
+      final updatedUser =
+          response.user ??
+          User(
+            idUser: _currentUser.idUser,
+            username: newUsername,
+            email: _currentUser.email,
+          );
+
+      await SessionService.saveUser(updatedUser);
+
+      if (!mounted) return;
+      setState(() {
+        _isSaving = false;
+        _currentUser = updatedUser;
+      });
+    } else {
+      setState(() {
+        _isSaving = false;
+      });
+    }
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -354,6 +364,7 @@ class _ProfilePageState extends State<ProfilePage> {
           ElevatedButton(
             onPressed: () async {
               Navigator.pop(ctx);
+              await SessionService.clearSession();
               try {
                 await GoogleSignIn.instance.signOut();
               } catch (_) {}

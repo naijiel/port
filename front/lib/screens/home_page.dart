@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/user.dart';
+import '../services/notification_service.dart';
+import '../services/stok_service.dart';
 import 'daftar_bahan_page.dart';
+import 'notifikasi_page.dart';
 import 'profile_page.dart';
 import 'riwayat_page.dart';
 import 'statistik_page.dart';
@@ -17,17 +21,65 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   late User _currentUser;
-  bool _hasUnreadNotif = true; // Bisa dihubungkan ke state/API notifikasi nanti
+  bool _hasUnreadNotif = false;
+  List<String> _currentNotifKeys = [];
 
   static const Color pastelDaftarBahan = Color(0xFF83AEF0);
   static const Color pastelRiwayat = Color(0xFFF66478);
   static const Color pastelResep = Color(0xFFFFB74D);
   static const Color pastelStatistik = Color(0xFFBA68C8);
 
+  String get _seenNotifPrefKey => 'seen_notif_keys_${_currentUser.idUser ?? 0}';
+
   @override
   void initState() {
     super.initState();
     _currentUser = widget.user;
+    _initNotif();
+  }
+
+  /// Membuat identitas unik untuk tiap item notifikasi agar bisa dilacak status bacanya
+  String _extractNotifKey(dynamic item) {
+    try {
+      final dynamic dyn = item;
+      return '${dyn.idStok ?? ''}_${dyn.title ?? ''}_${dyn.status ?? dyn.type ?? ''}_${dyn.tanggalPembusukan ?? dyn.date ?? ''}';
+    } catch (_) {
+      return item.toString();
+    }
+  }
+
+  Future<void> _initNotif() async {
+    if (_currentUser.idUser != null) {
+      final listStok = await StokService().getStokByUser(_currentUser.idUser!);
+      await NotificationService.instance.syncNotifications(listStok);
+      final feed = NotificationService.instance.buildNotificationFeed(listStok);
+
+      final prefs = await SharedPreferences.getInstance();
+      final seenKeys =
+          prefs.getStringList(_seenNotifPrefKey)?.toSet() ?? <String>{};
+
+      final currentKeys = feed.map(_extractNotifKey).toList();
+      final hasUnread = currentKeys.any((key) => !seenKeys.contains(key));
+
+      if (mounted) {
+        setState(() {
+          _currentNotifKeys = currentKeys;
+          _hasUnreadNotif = hasUnread;
+        });
+      }
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      NotificationService.instance.processPendingLaunchPayload();
+    });
+  }
+
+  Future<void> _markAllNotifsAsRead() async {
+    final prefs = await SharedPreferences.getInstance();
+    final seenKeys =
+        prefs.getStringList(_seenNotifPrefKey)?.toSet() ?? <String>{};
+    seenKeys.addAll(_currentNotifKeys);
+    await prefs.setStringList(_seenNotifPrefKey, seenKeys.toList());
   }
 
   String get displayName => _currentUser.username;
@@ -56,12 +108,23 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  void _bukaNotifikasi() {
-    setState(() {
-      _hasUnreadNotif = false;
-    });
-    // Ganti baris ini dengan Navigator.push(...) jika sudah ada halaman NotifikasiPage
-    _showPageSnackbar(context, 'Notifikasi');
+  Future<void> _bukaNotifikasi() async {
+    await _markAllNotifsAsRead();
+    if (mounted) {
+      setState(() {
+        _hasUnreadNotif = false;
+      });
+    }
+
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => NotifikasiPage(user: _currentUser),
+      ),
+    );
+
+    // Periksa ulang setelah kembali dari halaman notifikasi
+    _initNotif();
   }
 
   @override
@@ -265,14 +328,15 @@ class _HomePageState extends State<HomePage> {
                     subtitle: 'Pantau masa simpan & kelola stok bahan aktif',
                     icon: Icons.kitchen_rounded,
                     accentColor: pastelDaftarBahan,
-                    onTap: () {
-                      Navigator.push(
+                    onTap: () async {
+                      await Navigator.push(
                         context,
                         MaterialPageRoute(
                           builder: (context) =>
                               DaftarBahanPage(user: _currentUser),
                         ),
                       );
+                      _initNotif();
                     },
                   ),
 
@@ -315,7 +379,7 @@ class _HomePageState extends State<HomePage> {
 
                   // 3. Wide Card: Statistik (Full Width)
                   _buildWideMenuCard(
-                    title: 'Statistik Penyimpanan',
+                    title: 'Statistik Pengelolaan',
                     subtitle: 'Analisis efisiensi pengelolaan bahan bulanan',
                     icon: Icons.bar_chart_rounded,
                     accentColor: pastelStatistik,
@@ -622,209 +686,3 @@ class _HomePageState extends State<HomePage> {
     );
   }
 }
-
-// import 'package:flutter/material.dart';
-
-// import '../models/user.dart';
-// import '../widgets/menu_card.dart';
-// import 'daftar_bahan_page.dart';
-// import 'profile_page.dart';
-// import 'riwayat_page.dart';
-// import 'statistik_page.dart';
-
-// class HomePage extends StatefulWidget {
-//   final User user;
-
-//   const HomePage({super.key, required this.user});
-
-//   @override
-//   State<HomePage> createState() => _HomePageState();
-// }
-
-// class _HomePageState extends State<HomePage> {
-//   late User _currentUser;
-
-//   static const Color pastelDaftarBahan = Color(0xFF81C784);
-//   static const Color pastelRiwayat = Color(0xFF64B5F6);
-//   static const Color pastelResep = Color(0xFFFFB74D);
-//   static const Color pastelStatistik = Color(0xFFBA68C8);
-
-//   @override
-//   void initState() {
-//     super.initState();
-//     _currentUser = widget.user;
-//   }
-
-//   String get displayName => _currentUser.username;
-
-//   void _showPageSnackbar(BuildContext context, String title) {
-//     ScaffoldMessenger.of(context).showSnackBar(
-//       SnackBar(
-//         content: Text('Membuka halaman: $title'),
-//         duration: const Duration(seconds: 1),
-//       ),
-//     );
-//   }
-
-//   Future<void> _bukaProfile() async {
-//     final updatedUser = await Navigator.push<User>(
-//       context,
-//       MaterialPageRoute(builder: (context) => ProfilePage(user: _currentUser)),
-//     );
-
-//     if (updatedUser != null && mounted) {
-//       setState(() {
-//         _currentUser = updatedUser;
-//       });
-//     }
-//   }
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Scaffold(
-//       backgroundColor: const Color(0xFFF8F8F8),
-//       body: SafeArea(
-//         child: Padding(
-//           padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
-//           child: Column(
-//             crossAxisAlignment: CrossAxisAlignment.stretch,
-//             children: [
-//               Row(
-//                 children: [
-//                   InkWell(
-//                     onTap: _bukaProfile,
-//                     borderRadius: BorderRadius.circular(24),
-//                     child: Padding(
-//                       padding: const EdgeInsets.symmetric(
-//                         vertical: 4.0,
-//                         horizontal: 4.0,
-//                       ),
-//                       child: Row(
-//                         mainAxisSize: MainAxisSize.min,
-//                         children: [
-//                           CircleAvatar(
-//                             radius: 20,
-//                             backgroundColor: Colors.grey.shade300,
-//                             child: const Icon(Icons.person, color: Colors.grey),
-//                           ),
-//                           const SizedBox(width: 12),
-//                           Text(
-//                             displayName,
-//                             style: const TextStyle(
-//                               fontSize: 15,
-//                               fontWeight: FontWeight.w600,
-//                             ),
-//                           ),
-//                         ],
-//                       ),
-//                     ),
-//                   ),
-//                 ],
-//               ),
-//               const SizedBox(height: 24),
-//               const Text(
-//                 'SisaIn',
-//                 textAlign: TextAlign.center,
-//                 style: TextStyle(
-//                   fontSize: 22,
-//                   fontWeight: FontWeight.bold,
-//                   color: Colors.black,
-//                 ),
-//               ),
-//               const SizedBox(height: 8),
-//               Text(
-//                 'Kelola stok bahan makanan mentah anda\ndalam satu aplikasi',
-//                 textAlign: TextAlign.center,
-//                 style: TextStyle(
-//                   fontSize: 13,
-//                   color: Colors.grey.shade600,
-//                   height: 1.3,
-//                 ),
-//               ),
-//               const SizedBox(height: 32),
-//               Expanded(
-//                 child: SingleChildScrollView(
-//                   child: Column(
-//                     children: [
-//                       // Card Daftar Bahan
-//                       SizedBox(
-//                         height: 120,
-//                         width: double.infinity,
-//                         child: MenuCard(
-//                           title: 'Daftar Bahan',
-//                           color: pastelDaftarBahan,
-//                           onTap: () {
-//                             Navigator.push(
-//                               context,
-//                               MaterialPageRoute(
-//                                 builder: (context) =>
-//                                     DaftarBahanPage(user: _currentUser),
-//                               ),
-//                             );
-//                           },
-//                         ),
-//                       ),
-//                       const SizedBox(height: 16),
-//                       Row(
-//                         children: [
-//                           Expanded(
-//                             child: SizedBox(
-//                               height: 140,
-//                               child: MenuCard(
-//                                 title: 'Riwayat',
-//                                 color: pastelRiwayat,
-//                                 onTap: () {
-//                                   Navigator.push(
-//                                     context,
-//                                     MaterialPageRoute(
-//                                       builder: (context) =>
-//                                           RiwayatPage(user: _currentUser),
-//                                     ),
-//                                   );
-//                                 },
-//                               ),
-//                             ),
-//                           ),
-//                           const SizedBox(width: 16),
-//                           Expanded(
-//                             child: SizedBox(
-//                               height: 140,
-//                               child: MenuCard(
-//                                 title: 'Resep',
-//                                 color: pastelResep,
-//                                 onTap: () =>
-//                                     _showPageSnackbar(context, 'Resep'),
-//                               ),
-//                             ),
-//                           ),
-//                         ],
-//                       ),
-//                       const SizedBox(height: 16),
-//                       SizedBox(
-//                         height: 120,
-//                         width: double.infinity,
-//                         child: MenuCard(
-//                           title: 'Statistik',
-//                           color: pastelStatistik,
-//                           onTap: () {
-//                             Navigator.push(
-//                               context,
-//                               MaterialPageRoute(
-//                                 builder: (context) =>
-//                                     StatistikPage(user: _currentUser),
-//                               ),
-//                             );
-//                           },
-//                         ),
-//                       ),
-//                     ],
-//                   ),
-//                 ),
-//               ),
-//             ],
-//           ),
-//         ),
-//       ),
-//     );
-//   }
-// }

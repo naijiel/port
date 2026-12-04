@@ -219,7 +219,7 @@ class _StatistikPageState extends State<StatistikPage> {
                     ),
                     _buildSidebarItem(
                       icon: Icons.bar_chart,
-                      title: 'Statistik penyimpanan',
+                      title: 'Statistik pengelolaan',
                       isActive: true,
                       activeAccentColor: const Color(0xFFBA68C8),
                       onTap: () => setState(() => _isSidebarOpen = false),
@@ -287,7 +287,7 @@ class _StatistikPageState extends State<StatistikPage> {
                                     ),
                                     const Expanded(
                                       child: Text(
-                                        'Statistik Penyimpanan',
+                                        'Statistik Pengelolaan',
                                         textAlign: TextAlign.center,
                                         style: TextStyle(
                                           fontSize: 18,
@@ -415,7 +415,7 @@ class _StatistikPageState extends State<StatistikPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Durasi Pengelolaan Bulanan',
+                      'Margin Kesegaran Bulanan',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
@@ -423,7 +423,7 @@ class _StatistikPageState extends State<StatistikPage> {
                     ),
                     SizedBox(height: 2),
                     Text(
-                      'Sumbu Y: Durasi (Hari) • Sumbu X: Jumlah Selesai',
+                      'Sumbu Y: Sisa Hari Aman • Sumbu X: Urutan Selesai',
                       style: TextStyle(fontSize: 11, color: Colors.black54),
                     ),
                   ],
@@ -449,7 +449,7 @@ class _StatistikPageState extends State<StatistikPage> {
                       ),
                     ),
                     const Text(
-                      'Rata-rata',
+                      'Rata-rata Sisa',
                       style: TextStyle(fontSize: 9, color: Colors.black54),
                     ),
                   ],
@@ -617,15 +617,18 @@ class _KategoriLineChartPainter extends CustomPainter {
     final double chartHeight = size.height - topPad - bottomPad;
 
     int maxX = 1;
-    double maxY = 5.0;
+    double rawMaxY = 4.0;
 
     data.forEach((_, list) {
       if (list.length > maxX) maxX = list.length;
       for (final point in list) {
-        final durasi = ((point['durasi'] ?? 0) as num).toDouble();
-        if (durasi > maxY) maxY = durasi;
+        final sisaHari = ((point['durasi'] ?? 0) as num).toDouble();
+        if (sisaHari > rawMaxY) rawMaxY = sisaHari;
       }
     });
+
+    // Bulatkan maxY ke kelipatan 4 terdekat agar label sumbu Y selalu bilangan bulat
+    final double maxY = math.max(4.0, (rawMaxY / 4).ceil() * 4.0);
 
     final gridPaint = Paint()
       ..color = Colors.grey.shade200
@@ -704,12 +707,12 @@ class _KategoriLineChartPainter extends CustomPainter {
       final List<Offset> offsets = [];
 
       for (int i = 0; i < list.length; i++) {
-        final double durasi = ((list[i]['durasi'] ?? 0) as num).toDouble();
+        final double sisaHari = ((list[i]['durasi'] ?? 0) as num).toDouble();
         final double xPos = maxX == 1
             ? leftPad + chartWidth / 2
             : leftPad + (i / math.max(1, maxX - 1)) * chartWidth;
         final double yPos =
-            topPad + chartHeight - (durasi / maxY) * chartHeight;
+            topPad + chartHeight - (sisaHari / maxY) * chartHeight;
 
         offsets.add(Offset(xPos, yPos));
         if (i == 0) {

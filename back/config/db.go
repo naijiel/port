@@ -1,7 +1,9 @@
 package config
 
 import (
+	"fmt"
 	"log"
+	"os"
 
 	"back/models"
 
@@ -9,10 +11,27 @@ import (
 	"gorm.io/gorm"
 )
 
-func InitDB() *gorm.DB {
-	dsn := "root:@tcp(127.0.0.1:3306)/sisain?charset=utf8mb4&parseTime=True&loc=Local"
+func getEnv(key, fallback string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return fallback
+}
 
-	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
+func InitDB() *gorm.DB {
+	dbUser := getEnv("DB_USER", "root")
+	dbPass := getEnv("DB_PASS", "")
+	dbHost := getEnv("DB_HOST", "127.0.0.1")
+	dbPort := getEnv("DB_PORT", "3306")
+	dbName := getEnv("DB_NAME", "sisain")
+
+	dsn := fmt.Sprintf("%s:%s@tcp(%s:%s)/%s?charset=utf8mb4&parseTime=True&loc=Local",
+		dbUser, dbPass, dbHost, dbPort, dbName,
+	)
+
+	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{
+		DisableForeignKeyConstraintWhenMigrating: true,
+	})
 	if err != nil {
 		log.Fatal("Gagal konek ke database MySQL:", err)
 	}
@@ -30,38 +49,6 @@ func InitDB() *gorm.DB {
 		log.Fatal("Gagal migrasi tabel USER:", err)
 	}
 
-	log.Println("Berhasil terhubung ke database MySQL")
-	log.Println("Database: sisain")
-	log.Println("Tabel: USER")
-
+	log.Println("Berhasil terhubung ke database MySQL:", dbName)
 	return db
 }
-
-
-// package config
-
-// import (
-// 	"log"
-
-// 	"back/models"
-
-// 	"gorm.io/driver/mysql"
-// 	"gorm.io/gorm"
-// )
-
-// func InitDB() *gorm.DB {
-// 	dsn := "root:@tcp(127.0.0.1:3306)/sisain?charset=utf8mb4&parseTime=True&loc=Local"
-
-// 	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
-// 	if err != nil {
-// 		log.Fatal("Gagal konek ke database MySQL:", err)
-// 	}
-
-// 	if err := db.AutoMigrate(&models.User{}); err != nil {
-// 		log.Fatal("Gagal migrasi tabel USER:", err)
-// 	}
-
-// 	log.Println("Berhasil terhubung ke database MySQL")
-
-// 	return db
-// }

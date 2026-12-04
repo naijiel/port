@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+
 	"back/config"
 	"back/controllers"
 	"back/services"
@@ -59,6 +61,9 @@ func main() {
 		v1Stok.PATCH("/:id/hapus", stokController.HapusStok)
 	}
 
-	r.Run("0.0.0.0:8080")
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
+	r.Run("0.0.0.0:" + port)
 }
-

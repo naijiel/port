@@ -2,8 +2,6 @@ package services
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"strings"
@@ -18,7 +16,7 @@ import (
 type AuthService interface {
 	Register(input models.RegisterInput) (models.User, error)
 	Login(input models.LoginInput) (models.User, error)
-	LoginWithGoogle(input models.GoogleLoginInput) (models.User, error)
+	LoginWithGoogle(input models.GoogleLoginInput) (models.User, bool, error)
 	UpdateUsername(idUser uint, newUsername string) (models.User, error)
 	UpdatePassword(idUser uint, oldPassword, newPassword string) error
 }
@@ -119,6 +117,11 @@ func (s *authService) Login(input models.LoginInput) (models.User, error) {
 		return models.User{}, errors.New("email atau password salah")
 	}
 
+	// Jika akun dibuat lewat Google dan belum pernah menambahkan password manual
+	if strings.TrimSpace(user.Password) == "" {
+		return models.User{}, errors.New("akun ini terdaftar menggunakan Google, silakan masuk dengan Google atau atur kata sandi di Profil")
+	}
+
 	err = bcrypt.CompareHashAndPassword(
 		[]byte(user.Password),
 		[]byte(input.Password),
@@ -134,12 +137,12 @@ func (s *authService) Login(input models.LoginInput) (models.User, error) {
 
 func (s *authService) LoginWithGoogle(
 	input models.GoogleLoginInput,
-) (models.User, error) {
+) (models.User, bool, error) {
 
 	input.IDToken = strings.TrimSpace(input.IDToken)
 
 	if input.IDToken == "" {
-		return models.User{}, errors.New("Google ID token wajib diisi")
+		return models.User{}, false, errors.New("Google ID token wajib diisi")
 	}
 
 	const googleClientID =
@@ -152,21 +155,21 @@ func (s *authService) LoginWithGoogle(
 	)
 
 	if err != nil {
-		return models.User{}, errors.New("Google ID token tidak valid")
+		return models.User{}, false, errors.New("Google ID token tidak valid")
 	}
 
 	googleID := payload.Subject
 
 	email, ok := payload.Claims["email"].(string)
 	if !ok || strings.TrimSpace(email) == "" {
-		return models.User{}, errors.New("email Google tidak ditemukan")
+		return models.User{}, false, errors.New("email Google tidak ditemukan")
 	}
 
 	email = strings.TrimSpace(email)
 
 	emailVerified, ok := payload.Claims["email_verified"].(bool)
 	if !ok || !emailVerified {
-		return models.User{}, errors.New("email Google belum diverifikasi")
+		return models.User{}, false, errors.New("email Google belum diverifikasi")
 	}
 
 	username := ""
@@ -181,19 +184,21 @@ func (s *authService) LoginWithGoogle(
 
 	var user models.User
 
+	// 1. Cek berdasarkan Google ID (sudah pernah terhubung)
 	err = s.db.
 		Where("google_id = ?", googleID).
 		First(&user).Error
 
 	if err == nil {
 		user.Password = ""
-		return user, nil
+		return user, false, nil // isNewUser = false
 	}
 
 	if !errors.Is(err, gorm.ErrRecordNotFound) {
-		return models.User{}, errors.New("gagal mencari akun Google")
+		return models.User{}, false, errors.New("gagal mencari akun Google")
 	}
 
+	// 2. Cek berdasarkan email (sudah pernah daftar manual, lalu masuk pakai Google)
 	err = s.db.
 		Where("email = ?", email).
 		First(&user).Error
@@ -202,55 +207,39 @@ func (s *authService) LoginWithGoogle(
 		user.GoogleID = googleID
 
 		if err := s.db.Save(&user).Error; err != nil {
-			return models.User{}, errors.New(
+			return models.User{}, false, errors.New(
 				"gagal menghubungkan akun dengan Google",
 			)
 		}
 
 		user.Password = ""
 
-		return user, nil
+		return user, false, nil // isNewUser = false
 	}
 
 	if !errors.Is(err, gorm.ErrRecordNotFound) {
-		return models.User{}, errors.New("gagal mencari email user")
+		return models.User{}, false, errors.New("gagal mencari email user")
 	}
 
+	// 3. Akun benar-benar baru: buat tanpa password acak (Password dikosongkan)
 	username = s.generateUniqueUsername(username)
-
-	randomPassword, err := generateRandomPassword()
-	if err != nil {
-		return models.User{}, errors.New(
-			"gagal membuat akun Google",
-		)
-	}
-
-	passwordHash, err := bcrypt.GenerateFromPassword(
-		[]byte(randomPassword),
-		bcrypt.DefaultCost,
-	)
-	if err != nil {
-		return models.User{}, errors.New(
-			"gagal mengenkripsi password Google",
-		)
-	}
 
 	user = models.User{
 		Username: username,
 		Email:    email,
-		Password: string(passwordHash),
+		Password: "",
 		GoogleID: googleID,
 	}
 
 	if err := s.db.Create(&user).Error; err != nil {
-		return models.User{}, errors.New(
+		return models.User{}, false, errors.New(
 			"gagal membuat user Google",
 		)
 	}
 
 	user.Password = ""
 
-	return user, nil
+	return user, true, nil // isNewUser = true
 }
 
 func (s *authService) UpdateUsername(idUser uint, newUsername string) (models.User, error) {
@@ -280,8 +269,8 @@ func (s *authService) UpdateUsername(idUser uint, newUsername string) (models.Us
 }
 
 func (s *authService) UpdatePassword(idUser uint, oldPassword, newPassword string) error {
-	if oldPassword == "" || newPassword == "" {
-		return errors.New("password lama dan password baru wajib diisi")
+	if newPassword == "" {
+		return errors.New("password baru wajib diisi")
 	}
 	if len(newPassword) < 6 {
 		return errors.New("password baru minimal 6 karakter")
@@ -292,8 +281,14 @@ func (s *authService) UpdatePassword(idUser uint, oldPassword, newPassword strin
 		return errors.New("user tidak ditemukan")
 	}
 
-	if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(oldPassword)); err != nil {
-		return errors.New("kata sandi lama tidak sesuai")
+	// Jika user sudah punya password sebelumnya, wajib verifikasi oldPassword
+	if strings.TrimSpace(user.Password) != "" {
+		if oldPassword == "" {
+			return errors.New("kata sandi lama wajib diisi")
+		}
+		if err := bcrypt.CompareHashAndPassword([]byte(user.Password), []byte(oldPassword)); err != nil {
+			return errors.New("kata sandi lama tidak sesuai")
+		}
 	}
 
 	passwordHash, err := bcrypt.GenerateFromPassword([]byte(newPassword), bcrypt.DefaultCost)
@@ -336,14 +331,4 @@ func (s *authService) generateUniqueUsername(
 		username = fmt.Sprintf("%s%d", baseUsername, counter)
 		counter++
 	}
-}
-
-func generateRandomPassword() (string, error) {
-	bytes := make([]byte, 32)
-
-	if _, err := rand.Read(bytes); err != nil {
-		return "", err
-	}
-
-	return hex.EncodeToString(bytes), nil
 }

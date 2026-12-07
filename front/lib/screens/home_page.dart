@@ -26,7 +26,6 @@ class _HomePageState extends State<HomePage> {
 
   static const Color pastelDaftarBahan = Color(0xFF83AEF0);
   static const Color pastelRiwayat = Color(0xFFF66478);
-  static const Color pastelResep = Color(0xFFFFB74D);
   static const Color pastelStatistik = Color(0xFFBA68C8);
 
   String get _seenNotifPrefKey => 'seen_notif_keys_${_currentUser.idUser ?? 0}';
@@ -83,17 +82,6 @@ class _HomePageState extends State<HomePage> {
   }
 
   String get displayName => _currentUser.username;
-
-  void _showPageSnackbar(BuildContext context, String title) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Membuka halaman: $title'),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        duration: const Duration(seconds: 1),
-      ),
-    );
-  }
 
   Future<void> _bukaProfile() async {
     final updatedUser = await Navigator.push<User>(
@@ -342,37 +330,20 @@ class _HomePageState extends State<HomePage> {
 
                   const SizedBox(height: 14),
 
-                  // 2. Bento Row: Riwayat & Resep (2 Kolom)
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _buildBentoSquareCard(
-                          title: 'Riwayat',
-                          subtitle: 'Catatan bahan selesai & terabaikan',
-                          icon: Icons.history_rounded,
-                          accentColor: pastelRiwayat,
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    RiwayatPage(user: _currentUser),
-                              ),
-                            );
-                          },
+                  // 2. Wide Card: Riwayat (Full Width)
+                  _buildWideMenuCard(
+                    title: 'Riwayat',
+                    subtitle: 'Catatan bahan selesai & terabaikan',
+                    icon: Icons.history_rounded,
+                    accentColor: pastelRiwayat,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => RiwayatPage(user: _currentUser),
                         ),
-                      ),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: _buildBentoSquareCard(
-                          title: 'Resep',
-                          subtitle: 'Ide olahan dari bahan yang tersedia',
-                          icon: Icons.restaurant_menu_rounded,
-                          accentColor: pastelResep,
-                          onTap: () => _showPageSnackbar(context, 'Resep'),
-                        ),
-                      ),
-                    ],
+                      );
+                    },
                   ),
 
                   const SizedBox(height: 14),
@@ -514,97 +485,7 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// Kartu Kotak Bento 2 Kolom (Riwayat & Resep)
-  Widget _buildBentoSquareCard({
-    required String title,
-    required String subtitle,
-    required IconData icon,
-    required Color accentColor,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(22),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(22),
-        splashColor: accentColor.withOpacity(0.15),
-        child: Container(
-          height: 162,
-          padding: const EdgeInsets.all(18.0),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(
-              color: accentColor.withOpacity(0.35),
-              width: 1.2,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withOpacity(0.03),
-                blurRadius: 12,
-                offset: const Offset(0, 6),
-              ),
-            ],
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: accentColor.withOpacity(0.18),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(
-                      icon,
-                      color: Color.lerp(accentColor, Colors.black, 0.28),
-                      size: 24,
-                    ),
-                  ),
-                  Icon(
-                    Icons.north_east_rounded,
-                    size: 18,
-                    color: Colors.grey.shade400,
-                  ),
-                ],
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF1E1E1E),
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      fontSize: 11.5,
-                      color: Colors.grey.shade600,
-                      height: 1.3,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Kartu Lebar (Statistik Penyimpanan)
+  /// Kartu Lebar (Riwayat & Statistik Pengelolaan)
   Widget _buildWideMenuCard({
     required String title,
     required String subtitle,

@@ -28,6 +28,7 @@ class _DetailBahanPageState extends State<DetailBahanPage> {
 
   late int _selectedKategoriId;
   late bool _notifHariPembusukan;
+  late bool _notif1HariSebelum;
   late bool _notif3HariSebelum;
 
   File? _currentImageFile;
@@ -62,6 +63,7 @@ class _DetailBahanPageState extends State<DetailBahanPage> {
     _deskripsiController = TextEditingController(text: widget.stok.deskripsi);
     _selectedKategoriId = widget.stok.idKategori;
     _notifHariPembusukan = widget.stok.notifikasiHariPembusukan;
+    _notif1HariSebelum = widget.stok.notifikasi1HariSebelum;
     _notif3HariSebelum = widget.stok.notifikasi3HariSebelum;
     _errorMessage = null;
 
@@ -279,6 +281,7 @@ class _DetailBahanPageState extends State<DetailBahanPage> {
       tanggalPembusukan: tglRusak,
       deskripsi: _deskripsiController.text.trim(),
       notifikasi3HariSebelum: _notif3HariSebelum,
+      notifikasi1HariSebelum: _notif1HariSebelum,
       notifikasiHariPembusukan: _notifHariPembusukan,
       statusStok: widget.stok.statusStok,
     );
@@ -326,7 +329,6 @@ class _DetailBahanPageState extends State<DetailBahanPage> {
   Widget _buildHeaderImageSection() {
     final visual = _getKategoriVisual(_selectedKategoriId);
 
-    // Jika ada foto bahan yang tersimpan / dipilih
     if (_currentImageFile != null && _currentImageFile!.existsSync()) {
       return GestureDetector(
         onTap: _isEditing ? _pilihSumberGambar : null,
@@ -377,7 +379,6 @@ class _DetailBahanPageState extends State<DetailBahanPage> {
       );
     }
 
-    // Jika sedang mode Edit dan belum ada foto -> tampilkan kotak dashed biru
     if (_isEditing) {
       return GestureDetector(
         onTap: _pilihSumberGambar,
@@ -422,7 +423,6 @@ class _DetailBahanPageState extends State<DetailBahanPage> {
       );
     }
 
-    // Mode Lihat Detail tanpa foto -> tampilkan ikon kategori berwarna pastel
     return Container(
       height: 110,
       decoration: BoxDecoration(
@@ -676,6 +676,28 @@ class _DetailBahanPageState extends State<DetailBahanPage> {
                           onChanged: _isEditing
                               ? (val) =>
                                     setState(() => _notifHariPembusukan = val)
+                              : null,
+                        ),
+                      ],
+                    ),
+                    Divider(height: 1, color: Colors.grey.shade200),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Ingatkan 1 hari sebelumnya',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: Color(0xFF344054),
+                          ),
+                        ),
+                        Switch(
+                          value: _notif1HariSebelum,
+                          activeThumbColor: Colors.white,
+                          activeTrackColor: _primaryBlue,
+                          onChanged: _isEditing
+                              ? (val) =>
+                                    setState(() => _notif1HariSebelum = val)
                               : null,
                         ),
                       ],

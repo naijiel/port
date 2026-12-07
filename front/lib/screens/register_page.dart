@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/google_button.dart';
+import 'home_page.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -96,16 +97,31 @@ class _RegisterPageState extends State<RegisterPage> {
     });
 
     try {
-      await _authService.loginWithGoogle();
+      final response = await _authService.loginWithGoogle();
 
       if (!mounted) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Google Sign-In berhasil'),
-          backgroundColor: Colors.green,
-        ),
-      );
+      if (response.success && response.user != null) {
+        final String notifMessage = response.isNewUser
+            ? 'Berhasil registrasi dengan Google'
+            : 'Akun Google sudah terdaftar, dialihkan ke homepage';
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(notifMessage), backgroundColor: Colors.green),
+        );
+
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(
+            builder: (context) => HomePage(user: response.user!),
+          ),
+          (route) => false,
+        );
+      } else {
+        setState(() {
+          _errorMessage = response.message;
+        });
+      }
     } catch (e) {
       if (!mounted) return;
 

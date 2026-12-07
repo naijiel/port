@@ -8,7 +8,6 @@ import 'package:timezone/timezone.dart' as tz;
 import '../models/stok.dart';
 import '../models/user.dart';
 import '../screens/daftar_bahan_page.dart';
-import '../screens/detail_bahan_page.dart';
 import '../screens/notifikasi_page.dart';
 import 'session_service.dart';
 import 'stok_service.dart';
@@ -44,16 +43,15 @@ class NotificationService {
   bool _isInitialized = false;
   String? _pendingLaunchPayload;
 
-  // Jam default notifikasi harian muncul (08:00 pagi waktu lokal)
-  static const int _notifHour = 20;
-  static const int _notifMinute = 40;
+  // Jam default notifikasi harian muncul
+  static const int _notifHour = 19;
+  static const int _notifMinute = 47;
 
   Future<void> init() async {
     if (_isInitialized) return;
 
     tz.initializeTimeZones();
     try {
-      // Set default ke Asia/Jakarta (WIB)
       tz.setLocalLocation(tz.getLocation('Asia/Jakarta'));
     } catch (_) {}
 
@@ -71,7 +69,6 @@ class NotificationService {
       },
     );
 
-    // Minta izin notifikasi Android 13+ dan exact alarm
     final androidImpl = _plugin
         .resolvePlatformSpecificImplementation<
           AndroidFlutterLocalNotificationsPlugin
@@ -79,7 +76,6 @@ class NotificationService {
     await androidImpl?.requestNotificationsPermission();
     await androidImpl?.requestExactAlarmsPermission();
 
-    // Cek jika aplikasi dibuka dari kondisi mati total (terminated) lewat tap notif
     final launchDetails = await _plugin.getNotificationAppLaunchDetails();
     if (launchDetails?.didNotificationLaunchApp == true &&
         launchDetails?.notificationResponse?.payload != null) {
@@ -89,7 +85,6 @@ class NotificationService {
     _isInitialized = true;
   }
 
-  /// Panggil sekali setelah halaman awal ter-render untuk memproses tap notif dari kondisi killed
   Future<void> processPendingLaunchPayload() async {
     if (_pendingLaunchPayload != null) {
       final payload = _pendingLaunchPayload!;
@@ -104,7 +99,6 @@ class NotificationService {
     await _plugin.cancelAll();
 
     final now = DateTime.now();
-    // Key grup: "TIPE_YYYY-MM-DD" (contoh: "H3_2026-12-08")
     final Map<String, List<NotifikasiItem>> groupedEvents = {};
 
     for (final stok in listStok) {
@@ -143,56 +137,59 @@ class NotificationService {
         }
       }
 
-      // 2. Cek H-1 (selalu dijadwalkan baik switch 3 hari ON maupun OFF)
-      final jadwalH1 = DateTime(
-        tglBusuk.year,
-        tglBusuk.month,
-        tglBusuk.day - 1,
-        _notifHour,
-        _notifMinute,
-      );
-      if (jadwalH1.isAfter(now)) {
-        final key = 'H1_${_dateKey(jadwalH1)}';
-        groupedEvents
-            .putIfAbsent(key, () => [])
-            .add(
-              NotifikasiItem(
-                id: 'H1_${stok.idStok}',
-                tipe: 'H1',
-                judul: '1 hari tersisa!',
-                pesan: 'pastikan anda mengelola stok anda sekarang!',
-                jadwalMuncul: jadwalH1,
-                stok: stok,
-              ),
-            );
+      // 2. Cek H-1 (hanya jika switch notifikasi1HariSebelum ON)
+      if (stok.notifikasi1HariSebelum) {
+        final jadwalH1 = DateTime(
+          tglBusuk.year,
+          tglBusuk.month,
+          tglBusuk.day - 1,
+          _notifHour,
+          _notifMinute,
+        );
+        if (jadwalH1.isAfter(now)) {
+          final key = 'H1_${_dateKey(jadwalH1)}';
+          groupedEvents
+              .putIfAbsent(key, () => [])
+              .add(
+                NotifikasiItem(
+                  id: 'H1_${stok.idStok}',
+                  tipe: 'H1',
+                  judul: '1 hari tersisa!',
+                  pesan: 'pastikan anda mengelola stok anda sekarang!',
+                  jadwalMuncul: jadwalH1,
+                  stok: stok,
+                ),
+              );
+        }
       }
 
-      // 3. Cek Hari-H (selalu dijadwalkan di hari pembusukan)
-      final jadwalH0 = DateTime(
-        tglBusuk.year,
-        tglBusuk.month,
-        tglBusuk.day,
-        _notifHour,
-        _notifMinute,
-      );
-      if (jadwalH0.isAfter(now)) {
-        final key = 'H0_${_dateKey(jadwalH0)}';
-        groupedEvents
-            .putIfAbsent(key, () => [])
-            .add(
-              NotifikasiItem(
-                id: 'H0_${stok.idStok}',
-                tipe: 'H0',
-                judul: 'sudah jatuh tempo!',
-                pesan: 'kelola sekarang atau dialihkan nanti',
-                jadwalMuncul: jadwalH0,
-                stok: stok,
-              ),
-            );
+      // 3. Cek Hari-H (hanya jika switch notifikasiHariPembusukan ON)
+      if (stok.notifikasiHariPembusukan) {
+        final jadwalH0 = DateTime(
+          tglBusuk.year,
+          tglBusuk.month,
+          tglBusuk.day,
+          _notifHour,
+          _notifMinute,
+        );
+        if (jadwalH0.isAfter(now)) {
+          final key = 'H0_${_dateKey(jadwalH0)}';
+          groupedEvents
+              .putIfAbsent(key, () => [])
+              .add(
+                NotifikasiItem(
+                  id: 'H0_${stok.idStok}',
+                  tipe: 'H0',
+                  judul: 'sudah jatuh tempo!',
+                  pesan: 'kelola sekarang atau dialihkan nanti',
+                  jadwalMuncul: jadwalH0,
+                  stok: stok,
+                ),
+              );
+        }
       }
     }
 
-    // Daftarkan ke Android AlarmManager (tunggal vs menumpuk)
     int notifIdCounter = 1000;
     for (final entry in groupedEvents.entries) {
       final items = entry.value;
@@ -255,12 +252,9 @@ class NotificationService {
       if (tglBusuk == null) continue;
 
       final diffDays = tglBusuk.difference(today).inDays;
-
-      // Ambil 1 tahap pengingat paling relevan saat ini per bahan
       NotifikasiItem? candidate;
 
-      if (diffDays <= 0) {
-        // Hari-H atau sudah lewat jatuh tempo
+      if (stok.notifikasiHariPembusukan && diffDays <= 0) {
         candidate = NotifikasiItem(
           id: 'H0_${stok.idStok}',
           tipe: 'H0',
@@ -275,8 +269,9 @@ class NotificationService {
           ),
           stok: stok,
         );
-      } else if (diffDays <= 1) {
-        // H-1
+      } else if (stok.notifikasi1HariSebelum &&
+          diffDays <= 1 &&
+          diffDays >= 0) {
         final d = tglBusuk.subtract(const Duration(days: 1));
         candidate = NotifikasiItem(
           id: 'H1_${stok.idStok}',
@@ -292,8 +287,7 @@ class NotificationService {
           ),
           stok: stok,
         );
-      } else if (stok.notifikasi3HariSebelum && diffDays <= 3) {
-        // H-3 (jika switch aktif)
+      } else if (stok.notifikasi3HariSebelum && diffDays <= 3 && diffDays > 1) {
         final d = tglBusuk.subtract(const Duration(days: 3));
         candidate = NotifikasiItem(
           id: 'H3_${stok.idStok}',
@@ -311,7 +305,6 @@ class NotificationService {
         );
       }
 
-      // Filter batas maksimal 14 hari sejak notifikasi muncul
       if (candidate != null) {
         final ageDays = now.difference(candidate.jadwalMuncul).inDays;
         if (ageDays <= 14) {
@@ -349,19 +342,11 @@ class NotificationService {
         orElse: () => null,
       );
 
-      if (stokTarget != null) {
-        // Dorong DaftarBahanPage dulu agar tombol Back dari DetailBahanPage kembali ke DaftarBahanPage
-        nav.push(
-          MaterialPageRoute(builder: (_) => DaftarBahanPage(user: user)),
-        );
-        nav.push(
-          MaterialPageRoute(builder: (_) => DetailBahanPage(stok: stokTarget)),
-        );
-      } else {
-        nav.push(
-          MaterialPageRoute(builder: (_) => DaftarBahanPage(user: user)),
-        );
-      }
+      nav.push(
+        MaterialPageRoute(
+          builder: (_) => DaftarBahanPage(user: user, initialStok: stokTarget),
+        ),
+      );
     } else if (mode == 'group') {
       final String? filterTipe = data['tipe'] as String?;
       final String? filterTanggal = data['tanggal'] as String?;

@@ -8,6 +8,7 @@ class Stok {
   final String tanggalPembusukan;
   final String deskripsi;
   final bool notifikasi3HariSebelum;
+  final bool notifikasi1HariSebelum;
   final bool notifikasiHariPembusukan;
   final String statusStok;
 
@@ -21,9 +22,17 @@ class Stok {
     required this.tanggalPembusukan,
     required this.deskripsi,
     this.notifikasi3HariSebelum = false,
+    this.notifikasi1HariSebelum = false,
     this.notifikasiHariPembusukan = false,
     this.statusStok = 'AKTIF',
   });
+
+  static bool _parseBool(dynamic val) {
+    if (val is bool) return val;
+    if (val is num) return val != 0;
+    if (val is String) return val.toLowerCase() == 'true' || val == '1';
+    return false;
+  }
 
   factory Stok.fromJson(Map<String, dynamic> json) {
     return Stok(
@@ -37,8 +46,9 @@ class Stok {
       tanggalMasuk: json['tanggal_masuk'] ?? '',
       tanggalPembusukan: json['tanggal_pembusukan'] ?? '',
       deskripsi: json['deskripsi'] ?? '',
-      notifikasi3HariSebelum: json['notifikasi_3_hari_sebelum'] ?? false,
-      notifikasiHariPembusukan: json['notifikasi_hari_pembusukan'] ?? false,
+      notifikasi3HariSebelum: _parseBool(json['notifikasi_3_hari_sebelum']),
+      notifikasi1HariSebelum: _parseBool(json['notifikasi_1_hari_sebelum']),
+      notifikasiHariPembusukan: _parseBool(json['notifikasi_hari_pembusukan']),
       statusStok: json['status_stok'] ?? 'AKTIF',
     );
   }
@@ -52,6 +62,7 @@ class Stok {
       'tanggal_pembusukan': tanggalPembusukan,
       'deskripsi': deskripsi,
       'notifikasi_3_hari_sebelum': notifikasi3HariSebelum,
+      'notifikasi_1_hari_sebelum': notifikasi1HariSebelum,
       'notifikasi_hari_pembusukan': notifikasiHariPembusukan,
       'status_stok': statusStok,
     };

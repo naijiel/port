@@ -9,8 +9,14 @@ class AuthResponse {
   final bool success;
   final String message;
   final User? user;
+  final bool isNewUser;
 
-  AuthResponse({required this.success, required this.message, this.user});
+  AuthResponse({
+    required this.success,
+    required this.message,
+    this.user,
+    this.isNewUser = false,
+  });
 }
 
 class AuthService {
@@ -60,6 +66,7 @@ class AuthService {
           success: true,
           message: data['message'] ?? 'Registrasi berhasil',
           user: user,
+          isNewUser: true,
         );
       }
 
@@ -171,6 +178,7 @@ class AuthService {
           success: true,
           message: data['message'] ?? 'Login Google berhasil',
           user: user,
+          isNewUser: data['is_new_user'] ?? false,
         );
       }
 

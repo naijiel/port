@@ -33,6 +33,7 @@ class _TambahBahanPageState extends State<TambahBahanPage> {
   ];
 
   bool _notifHariPembusukan = true;
+  bool _notif1HariSebelum = true;
   bool _notif3HariSebelum = true;
   String? _errorMessage;
 
@@ -498,6 +499,28 @@ class _TambahBahanPageState extends State<TambahBahanPage> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         const Text(
+                          'Ingatkan 1 hari sebelumnya',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: Color(0xFF344054),
+                          ),
+                        ),
+                        Switch(
+                          value: _notif1HariSebelum,
+                          activeThumbColor: Colors.white,
+                          activeTrackColor: _primaryBlue,
+                          inactiveThumbColor: Colors.grey.shade400,
+                          inactiveTrackColor: Colors.grey.shade200,
+                          onChanged: (val) =>
+                              setState(() => _notif1HariSebelum = val),
+                        ),
+                      ],
+                    ),
+                    Divider(height: 1, color: Colors.grey.shade200),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
                           'Ingatkan 3 hari sebelumnya',
                           style: TextStyle(
                             fontSize: 12.5,
@@ -589,6 +612,7 @@ class _TambahBahanPageState extends State<TambahBahanPage> {
                       tanggalPembusukan: tglRusak,
                       deskripsi: _deskripsiController.text.trim(),
                       notifikasi3HariSebelum: _notif3HariSebelum,
+                      notifikasi1HariSebelum: _notif1HariSebelum,
                       notifikasiHariPembusukan: _notifHariPembusukan,
                       statusStok: 'AKTIF',
                     );

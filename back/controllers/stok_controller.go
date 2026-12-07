@@ -154,6 +154,7 @@ func (s *StokController) UpdateStok(c *gin.Context) {
 	existing.TanggalPembusukan = input.TanggalPembusukan
 	existing.Deskripsi = input.Deskripsi
 	existing.Notifikasi3HariSebelum = input.Notifikasi3HariSebelum
+	existing.Notifikasi1HariSebelum = input.Notifikasi1HariSebelum
 	existing.NotifikasiHariPembusukan = input.NotifikasiHariPembusukan
 
 	if err := s.DB.Save(&existing).Error; err != nil {

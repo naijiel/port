@@ -31,7 +31,11 @@ func (c *AuthController) Register(ctx *gin.Context) {
 
 	user, err := c.authService.Register(input)
 	if err != nil {
-		ctx.JSON(http.StatusBadRequest, gin.H{
+		statusCode := http.StatusBadRequest
+		if err.Error() == "email sudah terdaftar" {
+			statusCode = http.StatusConflict
+		}
+		ctx.JSON(statusCode, gin.H{
 			"status":  "error",
 			"message": err.Error(),
 		})
@@ -83,7 +87,7 @@ func (c *AuthController) LoginWithGoogle(ctx *gin.Context) {
 		return
 	}
 
-	user, err := c.authService.LoginWithGoogle(input)
+	user, isNewUser, err := c.authService.LoginWithGoogle(input)
 	if err != nil {
 		ctx.JSON(http.StatusUnauthorized, gin.H{
 			"status":  "error",
@@ -93,9 +97,10 @@ func (c *AuthController) LoginWithGoogle(ctx *gin.Context) {
 	}
 
 	ctx.JSON(http.StatusOK, gin.H{
-		"status":  "success",
-		"message": "Login Google berhasil",
-		"data":    user,
+		"status":      "success",
+		"message":     "Login Google berhasil",
+		"is_new_user": isNewUser,
+		"data":        user,
 	})
 }
 
@@ -132,7 +137,7 @@ func (c *AuthController) UpdateUsername(ctx *gin.Context) {
 func (c *AuthController) UpdatePassword(ctx *gin.Context) {
 	var input struct {
 		IdUser      uint   `json:"id_user" binding:"required"`
-		OldPassword string `json:"old_password" binding:"required"`
+		OldPassword string `json:"old_password"`
 		NewPassword string `json:"new_password" binding:"required"`
 	}
 

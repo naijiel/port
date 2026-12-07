@@ -14,8 +14,9 @@ import 'tambah_bahan_modal.dart';
 
 class DaftarBahanPage extends StatefulWidget {
   final User user;
+  final Stok? initialStok;
 
-  const DaftarBahanPage({super.key, required this.user});
+  const DaftarBahanPage({super.key, required this.user, this.initialStok});
 
   @override
   State<DaftarBahanPage> createState() => _DaftarBahanPageState();
@@ -33,6 +34,7 @@ class _DaftarBahanPageState extends State<DaftarBahanPage> {
   String _searchQuery = '';
   bool _isLoading = true;
   bool _isSidebarOpen = false;
+  bool _hasOpenedInitialStok = false;
 
   String _formatTanggal(String rawDate) {
     if (rawDate.isEmpty) return '-';
@@ -130,6 +132,29 @@ class _DaftarBahanPageState extends State<DaftarBahanPage> {
         listStok = data;
         _isLoading = false;
       });
+
+      // Jika masuk dari notifikasi tunggal, buka DetailBahanPage via await Navigator.push
+      // agar sinyal hasil edit (updated == true) langsung memicu reload daftar ini
+      if (!_hasOpenedInitialStok && widget.initialStok != null) {
+        _hasOpenedInitialStok = true;
+        final target = data.cast<Stok?>().firstWhere(
+          (s) => s?.idStok == widget.initialStok!.idStok,
+          orElse: () => widget.initialStok,
+        );
+
+        if (target != null) {
+          final updated = await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => DetailBahanPage(stok: target),
+            ),
+          );
+
+          if (updated == true && mounted) {
+            _loadStok();
+          }
+        }
+      }
     }
   }
 

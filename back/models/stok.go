@@ -19,6 +19,7 @@ type Stok struct {
 	TanggalPembusukan        string   `gorm:"column:tanggal_pembusukan;type:date;not null" json:"tanggal_pembusukan"`
 	Deskripsi                string   `gorm:"column:deskripsi;type:text" json:"deskripsi"`
 	Notifikasi3HariSebelum   bool     `gorm:"column:notifikasi_3_hari_sebelum;not null;default:false" json:"notifikasi_3_hari_sebelum"`
+	Notifikasi1HariSebelum   bool     `gorm:"column:notifikasi_1_hari_sebelum;default:true" json:"notifikasi_1_hari_sebelum"`
 	NotifikasiHariPembusukan bool     `gorm:"column:notifikasi_hari_pembusukan;not null;default:false" json:"notifikasi_hari_pembusukan"`
 	StatusStok               string   `gorm:"column:status_stok;type:varchar(20);not null;default:'AKTIF'" json:"status_stok"`
 }

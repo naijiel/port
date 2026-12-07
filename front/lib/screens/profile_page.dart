@@ -128,12 +128,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
     if (response.success) {
       final updatedUser =
-          response.user ??
-          User(
-            idUser: _currentUser.idUser,
-            username: newUsername,
-            email: _currentUser.email,
-          );
+          response.user ?? _currentUser.copyWith(username: newUsername);
 
       await SessionService.saveUser(updatedUser);
 
@@ -158,7 +153,8 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  void _bukaDialogUbahPassword() {
+  void _bukaDialogPassword() {
+    final bool hasPassword = _currentUser.hasPassword;
     final oldPassController = TextEditingController();
     final newPassController = TextEditingController();
     final confirmPassController = TextEditingController();
@@ -178,9 +174,12 @@ class _ProfilePageState extends State<ProfilePage> {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
               ),
-              title: const Text(
-                'Ubah Kata Sandi',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+              title: Text(
+                hasPassword ? 'Ubah Kata Sandi' : 'Tambahkan Kata Sandi',
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                ),
               ),
               content: SingleChildScrollView(
                 child: Form(
@@ -188,32 +187,44 @@ class _ProfilePageState extends State<ProfilePage> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      TextFormField(
-                        controller: oldPassController,
-                        obscureText: obscureOld,
-                        decoration: InputDecoration(
-                          labelText: 'Kata sandi lama',
-                          filled: true,
-                          fillColor: const Color(0xFFF8F8F8),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              obscureOld
-                                  ? Icons.visibility_off
-                                  : Icons.visibility,
-                              size: 20,
-                            ),
-                            onPressed: () =>
-                                setModalState(() => obscureOld = !obscureOld),
+                      if (!hasPassword) ...[
+                        Text(
+                          'Atur kata sandi agar kamu juga bisa masuk secara manual menggunakan email.',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: Colors.grey.shade600,
                           ),
                         ),
-                        validator: (val) => (val == null || val.isEmpty)
-                            ? 'Masukkan kata sandi lama'
-                            : null,
-                      ),
-                      const SizedBox(height: 12),
+                        const SizedBox(height: 12),
+                      ],
+                      if (hasPassword) ...[
+                        TextFormField(
+                          controller: oldPassController,
+                          obscureText: obscureOld,
+                          decoration: InputDecoration(
+                            labelText: 'Kata sandi lama',
+                            filled: true,
+                            fillColor: const Color(0xFFF8F8F8),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                obscureOld
+                                    ? Icons.visibility_off
+                                    : Icons.visibility,
+                                size: 20,
+                              ),
+                              onPressed: () =>
+                                  setModalState(() => obscureOld = !obscureOld),
+                            ),
+                          ),
+                          validator: (val) => (val == null || val.isEmpty)
+                              ? 'Masukkan kata sandi lama'
+                              : null,
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       TextFormField(
                         controller: newPassController,
                         obscureText: obscureNew,
@@ -290,7 +301,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ElevatedButton(
                   onPressed: () async {
                     if (!formKey.currentState!.validate()) return;
-                    final oldPass = oldPassController.text;
+                    final oldPass = hasPassword ? oldPassController.text : '';
                     final newPass = newPassController.text;
                     Navigator.pop(ctx);
 
@@ -321,6 +332,7 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<void> _prosesUpdatePassword(String oldPass, String newPass) async {
     if (_currentUser.idUser == null) return;
 
+    final bool wasAddingPassword = !_currentUser.hasPassword;
     setState(() => _isSaving = true);
 
     final response = await _authService.updatePassword(
@@ -330,11 +342,27 @@ class _ProfilePageState extends State<ProfilePage> {
     );
 
     if (!mounted) return;
-    setState(() => _isSaving = false);
+
+    if (response.success && wasAddingPassword) {
+      final updatedUser = _currentUser.copyWith(hasPassword: true);
+      await SessionService.saveUser(updatedUser);
+
+      if (!mounted) return;
+      setState(() {
+        _currentUser = updatedUser;
+        _isSaving = false;
+      });
+    } else {
+      setState(() => _isSaving = false);
+    }
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(response.message),
+        content: Text(
+          response.success && wasAddingPassword
+              ? 'Kata sandi berhasil ditambahkan'
+              : response.message,
+        ),
         backgroundColor: response.success
             ? Colors.green.shade700
             : Colors.red.shade700,
@@ -396,6 +424,8 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext context) {
+    final bool hasPassword = _currentUser.hasPassword;
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, result) {
@@ -527,7 +557,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                   icon: Icons.badge_outlined,
                                   title: 'Username',
                                   subtitle: _currentUser.username,
-                                  showEditAction: true,
+                                  actionLabel: 'Ubah',
                                   onTap: _bukaDialogUbahUsername,
                                 ),
                                 Divider(
@@ -540,7 +570,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                   icon: Icons.email_outlined,
                                   title: 'Email',
                                   subtitle: _currentUser.email,
-                                  showEditAction: false,
+                                  actionLabel: null,
                                   onTap: null,
                                 ),
                                 Divider(
@@ -552,9 +582,15 @@ class _ProfilePageState extends State<ProfilePage> {
                                 _buildProfileActionTile(
                                   icon: Icons.lock_outline,
                                   title: 'Kata Sandi',
-                                  subtitle: '••••••••',
-                                  showEditAction: true,
-                                  onTap: _bukaDialogUbahPassword,
+                                  subtitle: hasPassword
+                                      ? '••••••••'
+                                      : 'Belum diatur',
+                                  isMutedSubtitle: !hasPassword,
+                                  actionLabel: hasPassword
+                                      ? 'Ubah'
+                                      : 'Tambahkan',
+                                  isPrimaryAction: !hasPassword,
+                                  onTap: _bukaDialogPassword,
                                 ),
                               ],
                             ),
@@ -605,8 +641,10 @@ class _ProfilePageState extends State<ProfilePage> {
     required IconData icon,
     required String title,
     required String subtitle,
-    required bool showEditAction,
+    required String? actionLabel,
     required VoidCallback? onTap,
+    bool isMutedSubtitle = false,
+    bool isPrimaryAction = false,
   }) {
     return InkWell(
       onTap: onTap,
@@ -640,31 +678,42 @@ class _ProfilePageState extends State<ProfilePage> {
                   const SizedBox(height: 2),
                   Text(
                     subtitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.black87,
+                      fontWeight: isMutedSubtitle
+                          ? FontWeight.w500
+                          : FontWeight.w600,
+                      fontStyle: isMutedSubtitle
+                          ? FontStyle.italic
+                          : FontStyle.normal,
+                      color: isMutedSubtitle
+                          ? Colors.grey.shade500
+                          : Colors.black87,
                     ),
                   ),
                 ],
               ),
             ),
-            if (showEditAction)
+            if (actionLabel != null)
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
                   vertical: 5,
                 ),
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade100,
+                  color: isPrimaryAction
+                      ? _accentColor.withOpacity(0.22)
+                      : Colors.grey.shade100,
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Text(
-                  'Ubah',
+                child: Text(
+                  actionLabel,
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: Colors.black87,
+                    color: isPrimaryAction
+                        ? const Color(0xFF1E3A5F)
+                        : Colors.black87,
                   ),
                 ),
               ),

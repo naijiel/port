@@ -1,3 +1,4 @@
+/// Merepresentasikan data bahan makanan beserta tanggal masuk, tanggal rusak, dan deskripsinya.
 class BahanMakanan {
   final int? id;
   final String nama;
@@ -5,6 +6,7 @@ class BahanMakanan {
   final String tanggalRusak;
   final String deskripsi;
 
+  /// Membuat objek [BahanMakanan] baru dengan rincian nama, tanggal, dan deskripsi.
   BahanMakanan({
     this.id,
     required this.nama,

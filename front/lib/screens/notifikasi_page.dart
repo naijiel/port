@@ -1,17 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../models/stok.dart';
+// import '../models/stok.dart';
 import '../models/user.dart';
 import '../services/notification_service.dart';
 import '../services/stok_service.dart';
 import 'detail_bahan_page.dart';
 
+/// Menampilkan daftar notifikasi pengingat masa simpan bahan makanan milik pengguna.
 class NotifikasiPage extends StatefulWidget {
   final User user;
   final String? filterTipe;
   final String? filterTanggal;
 
+  /// Membuat halaman [NotifikasiPage] untuk [user] dengan opsional [filterTipe] dan [filterTanggal].
   const NotifikasiPage({
     super.key,
     required this.user,
@@ -370,8 +372,6 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
                               ),
                             ),
                           ),
-
-                          // Bullet merah di sudut kanan atas card jika notifikasi belum pernah dibuka
                           if (isUnread)
                             Positioned(
                               top: -3,
@@ -394,8 +394,6 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
                     },
                   ),
           ),
-
-          // Teks retensi fixed di sisi paling bawah halaman (tidak ketimpa card)
           SafeArea(
             top: false,
             child: Padding(

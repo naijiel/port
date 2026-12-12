@@ -12,14 +12,18 @@ import '../screens/notifikasi_page.dart';
 import 'session_service.dart';
 import 'stok_service.dart';
 
+/// Merepresentasikan satu item pengingat masa simpan bahan makanan.
 class NotifikasiItem {
   final String id;
-  final String tipe; // 'H3', 'H1', 'H0'
+
+  /// Kategori pengingat (`H3`, `H1`, atau `H0`).
+  final String tipe;
   final String judul;
   final String pesan;
   final DateTime jadwalMuncul;
   final Stok stok;
 
+  /// Membuat instance [NotifikasiItem] dengan detail jadwal dan data [stok] terkait.
   NotifikasiItem({
     required this.id,
     required this.tipe,
@@ -30,10 +34,14 @@ class NotifikasiItem {
   });
 }
 
+/// Mengelola penjadwalan, sinkronisasi, dan navigasi notifikasi lokal stok bahan.
 class NotificationService {
   NotificationService._();
+
+  /// Instance singleton dari [NotificationService].
   static final NotificationService instance = NotificationService._();
 
+  /// Kunci navigator global untuk melakukan perpindahan halaman saat notifikasi ditekan.
   static final GlobalKey<NavigatorState> navigatorKey =
       GlobalKey<NavigatorState>();
 
@@ -43,10 +51,10 @@ class NotificationService {
   bool _isInitialized = false;
   String? _pendingLaunchPayload;
 
-  // Jam default notifikasi harian muncul
-  static const int _notifHour = 19;
-  static const int _notifMinute = 47;
+  static const int _notifHour = 22;
+  static const int _notifMinute = 21;
 
+  /// Menginisialisasi zona waktu, pengaturan plugin notifikasi lokal, serta izin perangkat.
   Future<void> init() async {
     if (_isInitialized) return;
 
@@ -85,6 +93,7 @@ class NotificationService {
     _isInitialized = true;
   }
 
+  /// Memproses payload notifikasi yang tertunda apabila aplikasi dibuka dari notifikasi.
   Future<void> processPendingLaunchPayload() async {
     if (_pendingLaunchPayload != null) {
       final payload = _pendingLaunchPayload!;
@@ -93,7 +102,7 @@ class NotificationService {
     }
   }
 
-  /// Sinkronisasi ulang seluruh jadwal notifikasi berdasarkan daftar stok aktif user
+  /// Menyinkronkan ulang seluruh jadwal notifikasi berdasarkan daftar [listStok] aktif.
   Future<void> syncNotifications(List<Stok> listStok) async {
     await init();
     await _plugin.cancelAll();
@@ -111,7 +120,6 @@ class NotificationService {
       final tglBusuk = _parseDateOnly(stok.tanggalPembusukan);
       if (tglBusuk == null) continue;
 
-      // 1. Cek H-3 (hanya jika switch notifikasi3HariSebelum ON)
       if (stok.notifikasi3HariSebelum) {
         final jadwalH3 = DateTime(
           tglBusuk.year,
@@ -137,7 +145,6 @@ class NotificationService {
         }
       }
 
-      // 2. Cek H-1 (hanya jika switch notifikasi1HariSebelum ON)
       if (stok.notifikasi1HariSebelum) {
         final jadwalH1 = DateTime(
           tglBusuk.year,
@@ -163,7 +170,6 @@ class NotificationService {
         }
       }
 
-      // 3. Cek Hari-H (hanya jika switch notifikasiHariPembusukan ON)
       if (stok.notifikasiHariPembusukan) {
         final jadwalH0 = DateTime(
           tglBusuk.year,
@@ -235,7 +241,7 @@ class NotificationService {
     }
   }
 
-  /// Menghasilkan daftar item notifikasi aktif (maksimal 14 hari) untuk NotifikasiPage
+  /// Menghasilkan daftar item notifikasi aktif maksimal 14 hari terakhir untuk [NotifikasiPage].
   List<NotifikasiItem> buildNotificationFeed(List<Stok> listStok) {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
@@ -317,7 +323,7 @@ class NotificationService {
     return feed;
   }
 
-  /// Handler saat pengguna menekan notifikasi dari panel atas ponsel
+  /// Menangani navigasi layar saat pengguna menekan notifikasi menggunakan [rawPayload].
   Future<void> handleNotificationTap(String rawPayload) async {
     final User? user = await SessionService.getUser();
     if (user == null || user.idUser == null) return;

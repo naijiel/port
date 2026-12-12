@@ -5,7 +5,9 @@ import '../widgets/custom_text_field.dart';
 import '../widgets/google_button.dart';
 import 'home_page.dart';
 
+/// Menampilkan halaman pendaftaran akun baru menggunakan email atau Google.
 class RegisterPage extends StatefulWidget {
+  /// Membuat halaman [RegisterPage].
   const RegisterPage({super.key});
 
   @override

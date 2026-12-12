@@ -3,13 +3,28 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import '../models/stok.dart';
+import 'session_service.dart';
 
+/// Mengelola komunikasi API untuk operasi CRUD stok bahan, riwayat, dan statistik.
 class StokService {
-  final String baseUrl = 'http://192.168.1.116:8080/v1/stok';
+  /// URL dasar untuk endpoint API manajemen stok.
+  final String baseUrl = 'http://192.168.1.24:8080/v1/stok';
 
+  Future<dynamic> _authHeaders() async {
+    final token = await SessionService.getToken();
+    return <String, String>{
+      'Content-Type': 'application/json',
+      if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
+    };
+  }
+
+  /// Mengambil daftar stok bahan milik pengguna yang sedang terautentikasi.
   Future<List<Stok>> getStokByUser(int idUser) async {
     try {
-      final response = await http.get(Uri.parse('$baseUrl?id_user=$idUser'));
+      final response = await http.get(
+        Uri.parse(baseUrl),
+        headers: await _authHeaders(),
+      );
       if (response.statusCode == 200) {
         final body = jsonDecode(response.body);
         final List<dynamic> dataList = body['data'] ?? [];
@@ -17,17 +32,17 @@ class StokService {
       }
       return [];
     } catch (e) {
-      print('Error getStokByUser: $e');
       return [];
     }
   }
 
-  /// Mengembalikan idStok yang baru dibuat (atau null jika gagal)
+  /// Menambahkan data [stok] baru ke server dan mengembalikan `id_stok` yang terbuat,
+  /// atau `null` jika proses gagal.
   Future<int?> createStok(Stok stok) async {
     try {
       final response = await http.post(
         Uri.parse(baseUrl),
-        headers: {'Content-Type': 'application/json'},
+        headers: await _authHeaders(),
         body: jsonEncode(stok.toJson()),
       );
       if (response.statusCode == 200 || response.statusCode == 201) {
@@ -36,7 +51,6 @@ class StokService {
         if (data is Map && data['id_stok'] != null) {
           return data['id_stok'] as int;
         }
-        // Fallback: ambil id_stok paling besar milik user jika response tidak menyertakan objek data
         final latestList = await getStokByUser(stok.idUser);
         if (latestList.isNotEmpty) {
           latestList.sort((a, b) => (b.idStok ?? 0).compareTo(a.idStok ?? 0));
@@ -46,39 +60,43 @@ class StokService {
       }
       return null;
     } catch (e) {
-      print('Error createStok: $e');
       return null;
     }
   }
 
+  /// Menghapus data stok berdasarkan [idStok] menggunakan metode soft delete.
   Future<bool> hapusStok(int idStok) async {
     try {
-      final response = await http.patch(Uri.parse('$baseUrl/$idStok/hapus'));
+      final response = await http.patch(
+        Uri.parse('$baseUrl/$idStok/hapus'),
+        headers: await _authHeaders(),
+      );
       return response.statusCode == 200;
     } catch (e) {
-      print('Error hapusStok: $e');
       return false;
     }
   }
 
+  /// Memperbarui data stok berdasarkan [idStok] dengan nilai baru dari [stok].
   Future<bool> updateStok(int idStok, Stok stok) async {
     try {
       final response = await http.put(
         Uri.parse('$baseUrl/$idStok'),
-        headers: {'Content-Type': 'application/json'},
+        headers: await _authHeaders(),
         body: jsonEncode(stok.toJson()),
       );
       return response.statusCode == 200;
     } catch (e) {
-      print('Error updateStok: $e');
       return false;
     }
   }
 
+  /// Mengambil daftar riwayat penggunaan atau penghapusan stok milik pengguna.
   Future<List<Stok>> getRiwayatByUser(int idUser) async {
     try {
       final response = await http.get(
-        Uri.parse('$baseUrl/riwayat?id_user=$idUser'),
+        Uri.parse('$baseUrl/riwayat'),
+        headers: await _authHeaders(),
       );
       if (response.statusCode == 200) {
         final body = jsonDecode(response.body);
@@ -87,15 +105,16 @@ class StokService {
       }
       return [];
     } catch (e) {
-      print('Error getRiwayatByUser: $e');
       return [];
     }
   }
 
+  /// Mengambil ringkasan data statistik stok milik pengguna yang sedang terautentikasi.
   Future<dynamic> getStatistikByUser(int idUser) async {
     try {
       final response = await http.get(
-        Uri.parse('$baseUrl/statistik?id_user=$idUser'),
+        Uri.parse('$baseUrl/statistik'),
+        headers: await _authHeaders(),
       );
 
       if (response.statusCode == 200) {
@@ -103,7 +122,6 @@ class StokService {
       }
       return null;
     } catch (e) {
-      print('Error getStatistikByUser: $e');
       return null;
     }
   }

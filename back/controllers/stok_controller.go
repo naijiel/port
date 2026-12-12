@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"fmt"
 	"net/http"
 	"time"
 
@@ -18,13 +19,34 @@ func NewStokController(db *gorm.DB) *StokController {
 	return &StokController{DB: db}
 }
 
+func getAuthenticatedUserID(c *gin.Context) (uint, bool) {
+	val, exists := c.Get("id_user")
+	if !exists {
+		c.JSON(http.StatusUnauthorized, gin.H{"message": "User tidak terautentikasi"})
+		return 0, false
+	}
+	idUser, ok := val.(uint)
+	if !ok {
+		c.JSON(http.StatusUnauthorized, gin.H{"message": "ID user tidak valid"})
+		return 0, false
+	}
+	return idUser, true
+}
+
 func (s *StokController) CreateStok(c *gin.Context) {
+	idUser, ok := getAuthenticatedUserID(c)
+	if !ok {
+		return
+	}
+
 	var input models.Stok
 	if err := c.ShouldBindJSON(&input); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"message": "Data input tidak valid: " + err.Error()})
 		return
 	}
 
+	// Paksa IDUser berasal dari token JWT yang sah
+	input.IDUser = idUser
 	if input.StatusStok == "" {
 		input.StatusStok = "AKTIF"
 	}
@@ -41,14 +63,13 @@ func (s *StokController) CreateStok(c *gin.Context) {
 }
 
 func (s *StokController) GetStokByUser(c *gin.Context) {
-	idUser := c.Query("id_user")
-	if idUser == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "id_user wajib diisi"})
+	idUser, ok := getAuthenticatedUserID(c)
+	if !ok {
 		return
 	}
+	idUserStr := fmt.Sprintf("%d", idUser)
 
-	// Pindahkan otomatis stok yang sudah melewati H+1 hari tanggal_pembusukan
-	s.syncAutoExpired(idUser)
+	s.syncAutoExpired(idUserStr)
 
 	var listStok []models.Stok
 	if err := s.DB.Preload("Kategori").
@@ -65,10 +86,14 @@ func (s *StokController) GetStokByUser(c *gin.Context) {
 }
 
 func (s *StokController) HapusStok(c *gin.Context) {
+	idUser, ok := getAuthenticatedUserID(c)
+	if !ok {
+		return
+	}
 	idStok := c.Param("id")
 
 	var stok models.Stok
-	if err := s.DB.Where("id_stok = ?", idStok).First(&stok).Error; err != nil {
+	if err := s.DB.Where("id_stok = ? AND id_user = ?", idStok, idUser).First(&stok).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"message": "Stok tidak ditemukan"})
 		return
 	}
@@ -78,7 +103,6 @@ func (s *StokController) HapusStok(c *gin.Context) {
 		return
 	}
 
-	// Masukkan catatan ke tabel RIWAYAT
 	var count int64
 	s.DB.Model(&models.Riwayat{}).Where("id_stok = ?", stok.IDStok).Count(&count)
 	if count == 0 {
@@ -97,16 +121,14 @@ func (s *StokController) HapusStok(c *gin.Context) {
 }
 
 func (s *StokController) GetRiwayatStok(c *gin.Context) {
-	idUser := c.Query("id_user")
-	if idUser == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "id_user wajib diisi"})
+	idUser, ok := getAuthenticatedUserID(c)
+	if !ok {
 		return
 	}
+	idUserStr := fmt.Sprintf("%d", idUser)
 
-	// 1. Pindahkan stok yang baru melewati H+1 hari
-	s.syncAutoExpired(idUser)
+	s.syncAutoExpired(idUserStr)
 
-	// 2. Auto-delete permanen riwayat & stok yang sudah lebih dari 30 hari sejak dipindahkan
 	var expiredRiwayat []models.Riwayat
 	s.DB.Where("tanggal_dipindahkan < DATE_SUB(CURDATE(), INTERVAL 30 DAY)").Find(&expiredRiwayat)
 	for _, r := range expiredRiwayat {
@@ -114,7 +136,6 @@ func (s *StokController) GetRiwayatStok(c *gin.Context) {
 		s.DB.Where("id_stok = ?", r.IDStok).Delete(&models.Stok{})
 	}
 
-	// 3. Ambil data dari tabel RIWAYAT yang berelasi dengan STOK milik user
 	var riwayatList []models.Riwayat
 	if err := s.DB.Preload("Stok.Kategori").
 		Joins("JOIN STOK ON STOK.id_stok = RIWAYAT.id_stok").
@@ -134,10 +155,14 @@ func (s *StokController) GetRiwayatStok(c *gin.Context) {
 }
 
 func (s *StokController) UpdateStok(c *gin.Context) {
+	idUser, ok := getAuthenticatedUserID(c)
+	if !ok {
+		return
+	}
 	idStok := c.Param("id")
 	var existing models.Stok
 
-	if err := s.DB.Where("id_stok = ?", idStok).First(&existing).Error; err != nil {
+	if err := s.DB.Where("id_stok = ? AND id_user = ?", idStok, idUser).First(&existing).Error; err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"message": "Stok tidak ditemukan"})
 		return
 	}
@@ -165,7 +190,6 @@ func (s *StokController) UpdateStok(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "Stok berhasil diperbarui", "data": existing})
 }
 
-// Helper: Pindahkan otomatis stok AKTIF yang lewat H+1 hari tanggal_pembusukan ke tabel RIWAYAT
 func (s *StokController) syncAutoExpired(idUser string) {
 	var expiredStoks []models.Stok
 	s.DB.Where("id_user = ? AND status_stok = ? AND CURDATE() > DATE_ADD(tanggal_pembusukan, INTERVAL 1 DAY)", idUser, "AKTIF").
@@ -197,30 +221,25 @@ type TitikGrafik struct {
 }
 
 func (s *StokController) GetStatistikStok(c *gin.Context) {
-	idUser := c.Query("id_user")
-	if idUser == "" {
-		c.JSON(http.StatusBadRequest, gin.H{"message": "id_user wajib diisi"})
+	idUser, ok := getAuthenticatedUserID(c)
+	if !ok {
 		return
 	}
+	idUserStr := fmt.Sprintf("%d", idUser)
 
-	// Pastikan data expired H+1 sudah tersinkronisasi
-	s.syncAutoExpired(idUser)
+	s.syncAutoExpired(idUserStr)
 
-	// 1. Hitung total berdasarkan status khusus untuk BULAN BERJALAN
 	var totalAktif, totalSelesai, totalTerabaikan int64
 
-	// Stok AKTIF yang diinput (tanggal_masuk) pada bulan & tahun berjalan
 	s.DB.Model(&models.Stok{}).
 		Where("id_user = ? AND status_stok = ? AND MONTH(tanggal_masuk) = MONTH(CURDATE()) AND YEAR(tanggal_masuk) = YEAR(CURDATE())", idUser, "AKTIF").
 		Count(&totalAktif)
 
-	// Stok SELESAI yang dipindahkan ke riwayat pada bulan & tahun berjalan
 	s.DB.Table("RIWAYAT").
 		Joins("JOIN STOK ON STOK.id_stok = RIWAYAT.id_stok").
 		Where("STOK.id_user = ? AND STOK.status_stok = ? AND MONTH(RIWAYAT.tanggal_dipindahkan) = MONTH(CURDATE()) AND YEAR(RIWAYAT.tanggal_dipindahkan) = YEAR(CURDATE())", idUser, "SELESAI").
 		Count(&totalSelesai)
 
-	// Stok TERABAIKAN yang dipindahkan ke riwayat pada bulan & tahun berjalan
 	s.DB.Table("RIWAYAT").
 		Joins("JOIN STOK ON STOK.id_stok = RIWAYAT.id_stok").
 		Where("STOK.id_user = ? AND STOK.status_stok = ? AND MONTH(RIWAYAT.tanggal_dipindahkan) = MONTH(CURDATE()) AND YEAR(RIWAYAT.tanggal_dipindahkan) = YEAR(CURDATE())", idUser, "TERABAIKAN").
@@ -228,7 +247,6 @@ func (s *StokController) GetStatistikStok(c *gin.Context) {
 
 	totalSemua := totalAktif + totalSelesai + totalTerabaikan
 
-	// 2. Ambil data SELESAI bulan ini untuk hitung sisa hari aman sebelum pembusukan per kategori
 	type RowDurasi struct {
 		NamaBahan          string `gorm:"column:nama_bahan"`
 		NamaKategori       string `gorm:"column:nama_kategori"`
@@ -266,7 +284,6 @@ func (s *StokController) GetStatistikStok(c *gin.Context) {
 			continue
 		}
 
-		// Hitung sisa hari sebelum tanggal pembusukan (Margin Kesegaran)
 		sisaHari := tglBusuk.Sub(tglPindah).Hours() / 24.0
 		if sisaHari < 0 {
 			sisaHari = 0

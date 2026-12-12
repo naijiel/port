@@ -12,10 +12,12 @@ import 'riwayat_page.dart';
 import 'statistik_page.dart';
 import 'tambah_bahan_modal.dart';
 
+/// Menampilkan daftar stok bahan makanan aktif milik pengguna beserta fitur pencarian dan navigasi.
 class DaftarBahanPage extends StatefulWidget {
   final User user;
   final Stok? initialStok;
 
+  /// Membuat halaman [DaftarBahanPage] untuk [user] dengan opsional [initialStok] yang langsung dibuka.
   const DaftarBahanPage({super.key, required this.user, this.initialStok});
 
   @override
@@ -50,7 +52,6 @@ class _DaftarBahanPageState extends State<DaftarBahanPage> {
     }
   }
 
-  // Menentukan warna & ikon vektor berdasarkan kategori bahan
   ({Color color, IconData icon}) _getKategoriVisual(Stok item) {
     final kat = (item.namaKategori ?? '').toLowerCase();
     if (kat.contains('sayur')) {
@@ -70,7 +71,6 @@ class _DaftarBahanPageState extends State<DaftarBahanPage> {
     return (color: primaryBlueAccent, icon: Icons.kitchen_rounded);
   }
 
-  // Mengecek apakah bahan sudah masuk masa kritis (H-1 atau Hari-H)
   bool _isKritis(String rawDate) {
     if (rawDate.isEmpty) return false;
     try {
@@ -92,7 +92,6 @@ class _DaftarBahanPageState extends State<DaftarBahanPage> {
     }
   }
 
-  // Getter untuk menyaring listStok secara real-time berdasarkan kata kunci
   List<Stok> get _filteredStok {
     if (_searchQuery.trim().isEmpty) return listStok;
     final query = _searchQuery.toLowerCase().trim();
@@ -133,8 +132,6 @@ class _DaftarBahanPageState extends State<DaftarBahanPage> {
         _isLoading = false;
       });
 
-      // Jika masuk dari notifikasi tunggal, buka DetailBahanPage via await Navigator.push
-      // agar sinyal hasil edit (updated == true) langsung memicu reload daftar ini
       if (!_hasOpenedInitialStok && widget.initialStok != null) {
         _hasOpenedInitialStok = true;
         final target = data.cast<Stok?>().firstWhere(

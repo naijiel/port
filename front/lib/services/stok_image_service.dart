@@ -3,14 +3,17 @@ import 'dart:io';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// Mengelola penyimpanan, caching, dan penghapusan gambar lokal untuk setiap item stok.
 class StokImageService {
   StokImageService._();
+
+  /// Instance singleton dari [StokImageService].
   static final StokImageService instance = StokImageService._();
 
   static const String _prefixKey = 'stok_image_path_';
   final Map<int, String> _cache = {};
 
-  /// Memuat semua mapping path gambar lokal ke cache memori
+  /// Memuat seluruh pemetaan lokasi file gambar stok dari penyimpanan lokal ke cache memori.
   Future<void> initCache() async {
     final prefs = await SharedPreferences.getInstance();
     for (final key in prefs.getKeys()) {
@@ -29,7 +32,8 @@ class StokImageService {
     }
   }
 
-  /// Mengambil path gambar lokal secara sinkron (jika ada & filenya eksis)
+  /// Mengambil lokasi file gambar stok berdasarkan [idStok] secara sinkron,
+  /// atau `null` jika tidak ditemukan.
   String? getImagePathSync(int? idStok) {
     if (idStok == null) return null;
     final path = _cache[idStok];
@@ -39,7 +43,8 @@ class StokImageService {
     return null;
   }
 
-  /// Menyalin gambar pilihan user ke penyimpanan permanen aplikasi & menyimpannya
+  /// Menyalin [sourceFile] ke direktori penyimpanan permanen aplikasi untuk [idStok]
+  /// dan mengembalikan lokasi file tersimpan, atau `null` jika gagal.
   Future<String?> saveImageForStok(int idStok, File sourceFile) async {
     try {
       final appDir = await getApplicationDocumentsDirectory();
@@ -48,7 +53,6 @@ class StokImageService {
         await imagesDir.create(recursive: true);
       }
 
-      // Pertahankan ekstensi asli file gambar (.jpg, .png, .webp, .heic, dll.)
       final originalName = sourceFile.path.split(Platform.pathSeparator).last;
       final dotIndex = originalName.lastIndexOf('.');
       final ext = dotIndex != -1 ? originalName.substring(dotIndex) : '.jpg';
@@ -56,7 +60,6 @@ class StokImageService {
       final targetPath =
           '${imagesDir.path}/stok_${idStok}_${DateTime.now().millisecondsSinceEpoch}$ext';
 
-      // Hapus file lama jika ada
       await deleteImageForStok(idStok);
 
       final savedFile = await sourceFile.copy(targetPath);
@@ -70,7 +73,7 @@ class StokImageService {
     }
   }
 
-  /// Menghapus gambar lokal milik stok tertentu
+  /// Menghapus file gambar lokal dan data cache yang terkait dengan [idStok].
   Future<void> deleteImageForStok(int idStok) async {
     final prefs = await SharedPreferences.getInstance();
     final oldPath = prefs.getString('$_prefixKey$idStok') ?? _cache[idStok];

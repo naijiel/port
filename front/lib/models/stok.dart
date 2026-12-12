@@ -1,3 +1,4 @@
+/// Merepresentasikan data stok bahan makanan milik pengguna beserta pengaturan notifikasinya.
 class Stok {
   final int? idStok;
   final int idUser;
@@ -12,6 +13,7 @@ class Stok {
   final bool notifikasiHariPembusukan;
   final String statusStok;
 
+  /// Membuat objek [Stok] baru dengan rincian bahan dan jadwal notifikasi.
   Stok({
     this.idStok,
     required this.idUser,
@@ -34,6 +36,7 @@ class Stok {
     return false;
   }
 
+  /// Membuat objek [Stok] dari data peta [json] hasil respons API.
   factory Stok.fromJson(Map<String, dynamic> json) {
     return Stok(
       idStok: json['id_stok'],
@@ -53,6 +56,7 @@ class Stok {
     );
   }
 
+  /// Mengonversi data [Stok] ke format peta JSON untuk dikirim ke API.
   Map<String, dynamic> toJson() {
     return {
       'id_user': idUser,

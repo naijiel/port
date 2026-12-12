@@ -7,9 +7,11 @@ import '../services/stok_service.dart';
 import 'daftar_bahan_page.dart';
 import 'riwayat_page.dart';
 
+/// Menampilkan halaman statistik dan grafik efisiensi pengelolaan bahan makanan.
 class StatistikPage extends StatefulWidget {
   final User user;
 
+  /// Membuat halaman [StatistikPage] untuk menampilkan ringkasan statistik milik [user].
   const StatistikPage({super.key, required this.user});
 
   @override
@@ -627,7 +629,6 @@ class _KategoriLineChartPainter extends CustomPainter {
       }
     });
 
-    // Bulatkan maxY ke kelipatan 4 terdekat agar label sumbu Y selalu bilangan bulat
     final double maxY = math.max(4.0, (rawMaxY / 4).ceil() * 4.0);
 
     final gridPaint = Paint()

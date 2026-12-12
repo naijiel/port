@@ -7,7 +7,9 @@ import '../services/session_service.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/google_button.dart';
 
+/// Menampilkan halaman autentikasi untuk masuk ke akun menggunakan email atau Google.
 class LoginPage extends StatefulWidget {
+  /// Membuat halaman [LoginPage].
   const LoginPage({super.key});
 
   @override

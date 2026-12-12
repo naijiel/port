@@ -1,3 +1,4 @@
+/// Merepresentasikan data profil pengguna beserta informasi autentikasinya.
 class User {
   final int? idUser;
   final String username;
@@ -5,6 +6,7 @@ class User {
   final String? googleId;
   final bool hasPassword;
 
+  /// Membuat objek [User] baru dengan rincian identitas dan status autentikasi pengguna.
   User({
     this.idUser,
     required this.username,
@@ -13,18 +15,18 @@ class User {
     this.hasPassword = true,
   });
 
+  /// Membuat objek [User] dari data peta [json] hasil respons API.
   factory User.fromJson(Map<String, dynamic> json) {
     return User(
       idUser: json['id_user'] ?? json['id'],
       username: json['username'] ?? '',
       email: json['email'] ?? '',
       googleId: json['google_id'],
-      // Jika backend mengirim 'has_password', gunakan nilainya.
-      // Fallback: jika tidak dikirim, anggap true kecuali google_id ada & has_password false.
       hasPassword: json['has_password'] ?? true,
     );
   }
 
+  /// Membuat salinan objek [User] dengan memperbarui atribut tertentu yang diberikan.
   User copyWith({
     int? idUser,
     String? username,

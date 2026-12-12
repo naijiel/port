@@ -6,9 +6,11 @@ import '../services/auth_service.dart';
 import '../services/session_service.dart';
 import 'login_page.dart';
 
+/// Menampilkan halaman profil pengguna serta pengaturan username, kata sandi, dan logout.
 class ProfilePage extends StatefulWidget {
   final User user;
 
+  /// Membuat halaman [ProfilePage] untuk mengelola informasi akun [user].
   const ProfilePage({super.key, required this.user});
 
   @override

@@ -10,9 +10,11 @@ import 'profile_page.dart';
 import 'riwayat_page.dart';
 import 'statistik_page.dart';
 
+/// Menampilkan halaman utama aplikasi SisaIn dengan navigasi menu dan status notifikasi pengguna.
 class HomePage extends StatefulWidget {
   final User user;
 
+  /// Membuat halaman [HomePage] untuk [user] yang sedang login.
   const HomePage({super.key, required this.user});
 
   @override
@@ -37,7 +39,6 @@ class _HomePageState extends State<HomePage> {
     _initNotif();
   }
 
-  /// Membuat identitas unik untuk tiap item notifikasi agar bisa dilacak status bacanya
   String _extractNotifKey(dynamic item) {
     try {
       final dynamic dyn = item;
@@ -111,7 +112,6 @@ class _HomePageState extends State<HomePage> {
       ),
     );
 
-    // Periksa ulang setelah kembali dari halaman notifikasi
     _initNotif();
   }
 
@@ -127,7 +127,6 @@ class _HomePageState extends State<HomePage> {
       backgroundColor: const Color(0xFFF6F7F9),
       body: Stack(
         children: [
-          // Sentuhan gradasi lembut di bagian atas layar
           Container(
             height: 240,
             decoration: BoxDecoration(
@@ -141,7 +140,6 @@ class _HomePageState extends State<HomePage> {
               ),
             ),
           ),
-
           SafeArea(
             child: SingleChildScrollView(
               padding: const EdgeInsets.symmetric(
@@ -151,7 +149,6 @@ class _HomePageState extends State<HomePage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Top Bar: Profil Pill & Ikon Notifikasi di pojok kanan atas
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -216,8 +213,6 @@ class _HomePageState extends State<HomePage> {
                           ),
                         ),
                       ),
-
-                      // Tombol Ikon Notifikasi Pojok Kanan Atas
                       Material(
                         color: Colors.white,
                         shape: const CircleBorder(),
@@ -273,10 +268,7 @@ class _HomePageState extends State<HomePage> {
                       ),
                     ],
                   ),
-
                   const SizedBox(height: 28),
-
-                  // Header Brand & Tagline
                   const Text(
                     'SisaIn',
                     style: TextStyle(
@@ -295,10 +287,7 @@ class _HomePageState extends State<HomePage> {
                       height: 1.45,
                     ),
                   ),
-
                   const SizedBox(height: 28),
-
-                  // Label Bagian Menu
                   Text(
                     'Menu Utama',
                     style: TextStyle(
@@ -309,8 +298,6 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ),
                   const SizedBox(height: 14),
-
-                  // 1. Hero Card: Daftar Bahan (Full Width)
                   _buildHeroMenuCard(
                     title: 'Daftar Bahan',
                     subtitle: 'Pantau masa simpan & kelola stok bahan aktif',
@@ -327,10 +314,7 @@ class _HomePageState extends State<HomePage> {
                       _initNotif();
                     },
                   ),
-
                   const SizedBox(height: 14),
-
-                  // 2. Wide Card: Riwayat (Full Width)
                   _buildWideMenuCard(
                     title: 'Riwayat',
                     subtitle: 'Catatan bahan selesai & terabaikan',
@@ -345,10 +329,7 @@ class _HomePageState extends State<HomePage> {
                       );
                     },
                   ),
-
                   const SizedBox(height: 14),
-
-                  // 3. Wide Card: Statistik (Full Width)
                   _buildWideMenuCard(
                     title: 'Statistik Pengelolaan',
                     subtitle: 'Analisis efisiensi pengelolaan bahan bulanan',
@@ -364,7 +345,6 @@ class _HomePageState extends State<HomePage> {
                       );
                     },
                   ),
-
                   const SizedBox(height: 16),
                 ],
               ),
@@ -375,7 +355,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// Kartu Utama (Daftar Bahan) dengan highlight warna lembut & watermark ikon
   Widget _buildHeroMenuCard({
     required String title,
     required String subtitle,
@@ -412,7 +391,6 @@ class _HomePageState extends State<HomePage> {
             borderRadius: BorderRadius.circular(22),
             child: Stack(
               children: [
-                // Dekorasi ikon besar transparan di latar kanan bawah
                 Positioned(
                   right: -14,
                   bottom: -18,
@@ -485,7 +463,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  /// Kartu Lebar (Riwayat & Statistik Pengelolaan)
   Widget _buildWideMenuCard({
     required String title,
     required String subtitle,

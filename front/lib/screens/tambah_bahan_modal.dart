@@ -6,9 +6,11 @@ import 'package:image_picker/image_picker.dart';
 
 import '../models/stok.dart';
 
+/// Menampilkan halaman formulir untuk menambahkan stok bahan makanan baru.
 class TambahBahanPage extends StatefulWidget {
   final int idUser;
 
+  /// Membuat halaman [TambahBahanPage] untuk menambahkan bahan milik [idUser].
   const TambahBahanPage({super.key, required this.idUser});
 
   @override

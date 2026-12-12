@@ -5,6 +5,7 @@ import (
 
 	"back/config"
 	"back/controllers"
+	"back/middleware"
 	"back/services"
 
 	"github.com/gin-gonic/gin"
@@ -41,17 +42,25 @@ func main() {
 	authService := services.NewAuthService(db)
 	authController := controllers.NewAuthController(authService)
 
+	// Endpoint Publik (tanpa token JWT)
 	api := r.Group("/v1/auth")
 	{
 		api.POST("/register", authController.Register)
 		api.POST("/login", authController.Login)
 		api.POST("/google", authController.LoginWithGoogle)
-		api.PUT("/username", authController.UpdateUsername)
-		api.PUT("/password", authController.UpdatePassword)
+	}
+
+	// Endpoint Terproteksi (wajib membawa header Authorization: Bearer <token>)
+	protectedAuth := r.Group("/v1/auth")
+	protectedAuth.Use(middleware.AuthMiddleware())
+	{
+		protectedAuth.PUT("/username", authController.UpdateUsername)
+		protectedAuth.PUT("/password", authController.UpdatePassword)
 	}
 
 	stokController := controllers.NewStokController(db)
 	v1Stok := r.Group("/v1/stok")
+	v1Stok.Use(middleware.AuthMiddleware())
 	{
 		v1Stok.POST("", stokController.CreateStok)
 		v1Stok.GET("", stokController.GetStokByUser)

@@ -3,6 +3,7 @@ package controllers
 import (
 	"back/models"
 	"back/services"
+	"back/utils"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -42,9 +43,19 @@ func (c *AuthController) Register(ctx *gin.Context) {
 		return
 	}
 
+	token, err := utils.GenerateToken(user.ID, user.Email)
+	if err != nil {
+		ctx.JSON(http.StatusInternalServerError, gin.H{
+			"status":  "error",
+			"message": "Gagal membuat token autentikasi",
+		})
+		return
+	}
+
 	ctx.JSON(http.StatusCreated, gin.H{
 		"status":  "success",
 		"message": "Registrasi berhasil",
+		"token":   token,
 		"data":    user,
 	})
 }
@@ -69,9 +80,19 @@ func (c *AuthController) Login(ctx *gin.Context) {
 		return
 	}
 
+	token, err := utils.GenerateToken(user.ID, user.Email)
+	if err != nil {
+		ctx.JSON(http.StatusInternalServerError, gin.H{
+			"status":  "error",
+			"message": "Gagal membuat token autentikasi",
+		})
+		return
+	}
+
 	ctx.JSON(http.StatusOK, gin.H{
 		"status":  "success",
 		"message": "Login berhasil",
+		"token":   token,
 		"data":    user,
 	})
 }
@@ -96,17 +117,33 @@ func (c *AuthController) LoginWithGoogle(ctx *gin.Context) {
 		return
 	}
 
+	token, err := utils.GenerateToken(user.ID, user.Email)
+	if err != nil {
+		ctx.JSON(http.StatusInternalServerError, gin.H{
+			"status":  "error",
+			"message": "Gagal membuat token autentikasi",
+		})
+		return
+	}
+
 	ctx.JSON(http.StatusOK, gin.H{
 		"status":      "success",
 		"message":     "Login Google berhasil",
 		"is_new_user": isNewUser,
+		"token":       token,
 		"data":        user,
 	})
 }
 
 func (c *AuthController) UpdateUsername(ctx *gin.Context) {
+	idUserVal, exists := ctx.Get("id_user")
+	if !exists {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"status": "error", "message": "User tidak terautentikasi"})
+		return
+	}
+	idUser := idUserVal.(uint)
+
 	var input struct {
-		IdUser   uint   `json:"id_user" binding:"required"`
 		Username string `json:"username" binding:"required"`
 	}
 
@@ -118,7 +155,7 @@ func (c *AuthController) UpdateUsername(ctx *gin.Context) {
 		return
 	}
 
-	user, err := c.authService.UpdateUsername(input.IdUser, input.Username)
+	user, err := c.authService.UpdateUsername(idUser, input.Username)
 	if err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{
 			"status":  "error",
@@ -135,8 +172,14 @@ func (c *AuthController) UpdateUsername(ctx *gin.Context) {
 }
 
 func (c *AuthController) UpdatePassword(ctx *gin.Context) {
+	idUserVal, exists := ctx.Get("id_user")
+	if !exists {
+		ctx.JSON(http.StatusUnauthorized, gin.H{"status": "error", "message": "User tidak terautentikasi"})
+		return
+	}
+	idUser := idUserVal.(uint)
+
 	var input struct {
-		IdUser      uint   `json:"id_user" binding:"required"`
 		OldPassword string `json:"old_password"`
 		NewPassword string `json:"new_password" binding:"required"`
 	}
@@ -149,7 +192,7 @@ func (c *AuthController) UpdatePassword(ctx *gin.Context) {
 		return
 	}
 
-	if err := c.authService.UpdatePassword(input.IdUser, input.OldPassword, input.NewPassword); err != nil {
+	if err := c.authService.UpdatePassword(idUser, input.OldPassword, input.NewPassword); err != nil {
 		ctx.JSON(http.StatusBadRequest, gin.H{
 			"status":  "error",
 			"message": err.Error(),

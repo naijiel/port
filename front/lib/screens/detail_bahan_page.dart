@@ -8,9 +8,11 @@ import '../models/stok.dart';
 import '../services/stok_image_service.dart';
 import '../services/stok_service.dart';
 
+/// Menampilkan halaman detail dan formulir pengubahan informasi stok bahan makanan.
 class DetailBahanPage extends StatefulWidget {
   final Stok stok;
 
+  /// Membuat halaman [DetailBahanPage] untuk menampilkan dan mengedit data [stok].
   const DetailBahanPage({super.key, required this.stok});
 
   @override
